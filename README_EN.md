@@ -8,12 +8,11 @@
 [![Java 17+](https://img.shields.io/badge/Java-17+-orange)](https://www.oracle.com/java/)
 [![Spring Boot 3.4.3](https://img.shields.io/badge/Spring%20Boot-3.4.3-green)](https://spring.io/projects/spring-boot)
 [![Spring AI 1.1.7](https://img.shields.io/badge/Spring%20AI-1.1.7-6DB33F)](https://spring.io/projects/spring-ai)
-[![CI](https://github.com/pengmoubuaixuexi/TAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/pengmoubuaixuexi/TAgent/actions/workflows/ci.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/pengmoubuaixuexi/TAgent?style=social)](https://github.com/pengmoubuaixuexi/TAgent)
+[![CI](https://github.com/Abhishek-Sirugudu/Tagent/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhishek-Sirugudu/Tagent/actions/workflows/ci.yml)
+[![GitHub Stars](https://img.shields.io/github/stars/Abhishek-Sirugudu/Tagent?style=social)](https://github.com/Abhishek-Sirugudu/Tagent)
 
-[中文文档](./README.md) | **English**
 
-[![Watch the Dynamic MCP Demo](https://img.shields.io/badge/Watch-Dynamic%20MCP%20demo-0ea5e9?style=for-the-badge&logo=github)](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/06-dynamic-tools.mp4)
+[![Watch the Dynamic MCP Demo](https://img.shields.io/badge/Watch-Dynamic%20MCP%20demo-0ea5e9?style=for-the-badge&logo=github)](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/06-dynamic-tools.mp4)
 
 </div>
 
@@ -21,7 +20,7 @@ TAgent is an enterprise-level AI Agent implementation project built with **Java 
 
 It is not another one-call model wrapper. TAgent makes the complete Agent-request lifecycle concrete and inspectable: ingestion, routing, runtime assembly, planning and execution, RAG, memory, MCP tool governance, human approval, in-execution intervention, SSE streaming, recovery, and end-to-end observability.
 
-[Watch the Dynamic MCP demo](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/06-dynamic-tools.mp4). The current v2.0 architecture is shown below.
+[Watch the Dynamic MCP demo](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/06-dynamic-tools.mp4). The current v2.0 architecture is shown below.
 
 **What you can verify in the demo:** the model detects a missing capability during execution, calls `request_tool`, matches a real MCP tool through PgVector, and continues the same run with the newly attached tool. See the [full demo catalogue](./docs/demo-videos/README.md) for planning review, human approval, step-level redo, resilient runs, multimodal input, and background tasks.
 
@@ -31,7 +30,7 @@ It is not another one-call model wrapper. TAgent makes the complete Agent-reques
 >
 > After registering, you can try preconfigured Agents or open “My Agents” to build Fixed, Auto, and Flow Agents. Configure System Prompts, MCP connections, and Advisors per node, and connect your own RAG knowledge base. Personal Agent configuration, knowledge retrieval, and usage observations are scoped to each user.
 >
-> The service is currently a trial, with platform-provided models primarily `mimo-v2.6-flash` and `deepseek-v4-flash`, subject to platform allowances. **v2.0.0 supports personal OpenAI-compatible model connections** with encrypted API keys. Platform helpers such as routing, memory summaries, and embeddings require separate consent and do not reuse a personal chat-model key. Personal model and MCP endpoints follow the operator's domain allowlists. See [Agent workspaces (Chinese)](docs/dev-ops/USER_AGENT_WORKSPACE.md) and [model connections](docs/dev-ops/MODEL_CONNECTIONS.md).
+> The service is currently a trial, with platform-provided models primarily `mimo-v2.6-flash` and `deepseek-v4-flash`, subject to platform allowances. **v2.0.0 supports personal OpenAI-compatible model connections** with encrypted API keys. Platform helpers such as routing, memory summaries, and embeddings require separate consent and do not reuse a personal chat-model key. Personal model and MCP endpoints follow the operator's domain allowlists. See [Agent workspaces](docs/dev-ops/USER_AGENT_WORKSPACE.md) and [model connections](docs/dev-ops/MODEL_CONNECTIONS.md).
 
 ## 🆕 v2.0.0: Configure, Run, and Keep the Result
 
@@ -60,13 +59,13 @@ Shared navigation connects models, Agents, knowledge, history, artifacts/feedbac
 
 ## 🎬 Feature Demos
 
-The October 2026 collection selects the strongest Codex / Muse recordings and adds the reviewed supplemental takes: **34 clips — 32 scoped feature demos and 2 engineering field tests**. Videos are hosted on the [v2.2.1 GitHub Release](https://github.com/pengmoubuaixuexi/TAgent/releases/tag/v2.2.1), replacing the early recordings as the recommended entry point. All are silent, subtitled recordings of the real UI.
+The October 2026 collection selects the strongest Codex / Muse recordings and adds the reviewed supplemental takes: **34 clips — 32 scoped feature demos and 2 engineering field tests**. Videos are hosted on the [v2.2.1 GitHub Release](https://github.com/Abhishek-Sirugudu/Tagent/releases/tag/v2.2.1), replacing the early recordings as the recommended entry point. All are silent, subtitled recordings of the real UI.
 
-- [Create a personal Agent](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/04-personal-agent.mp4) and [compare / restore versions](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/05-agent-versions.mp4)
-- [Ask the user](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/07-ask-user.mp4) and [steer an active run](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/09a-steer.mp4)
-- [Retrieve three knowledge documents](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/13-rag-three-documents.mp4) and [inspect tool-result pages](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/14b-tool-result-inspection.mp4)
-- [Revise downloadable artifacts](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/17-artifact-revisions.mp4) and [run Python with Chinese charts](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/18-python-charts.mp4)
-- [Create a model connection, immediately check it and test failover](https://github.com/pengmoubuaixuexi/TAgent/releases/download/v2.2.1/21b-new-model-health-failover.mp4)
+- [Create a personal Agent](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/04-personal-agent.mp4) and [compare / restore versions](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/05-agent-versions.mp4)
+- [Ask the user](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/07-ask-user.mp4) and [steer an active run](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/09a-steer.mp4)
+- [Retrieve three knowledge documents](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/13-rag-three-documents.mp4) and [inspect tool-result pages](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/14b-tool-result-inspection.mp4)
+- [Revise downloadable artifacts](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/17-artifact-revisions.mp4) and [run Python with Chinese charts](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/18-python-charts.mp4)
+- [Create a model connection, immediately check it and test failover](https://github.com/Abhishek-Sirugudu/Tagent/releases/download/v2.2.1/21b-new-model-health-failover.mp4)
 
 See the [complete catalogue, durations and scope notes](docs/demo-videos/README.md), with SHA-256 hashes and a subtitle package. Clips 24/25 are engineering field tests, not an all-correct answer certification. Clip 19 demonstrates server-local file monitoring; clip 20 demonstrates read-only search approval. The recipe-provider failure is excluded as requested.
 
@@ -188,7 +187,7 @@ Decompose complex tasks into dependency-aware steps:
 
 Analysis and planning read tool descriptions from the execution nodes' authorized MCP catalog. Execution handles `request_tool` and business calls. Flow can create an artifact during final synthesis. Auto reuses saved documents once the review confirms delivery.
 
-For example, a charting step can preview a table saved by an upstream step with `inspect_step_output`, then pass its versioned reference to `run_python.inputRefs` to read the full table in the sandbox. Use `codeRef` to run saved Python source. Each execution step can read only the outputs supplied by its direct dependencies. See the [runtime guide (Chinese)](docs/dev-ops/RUNTIME_OPTIMIZATIONS.md).
+For example, a charting step can preview a table saved by an upstream step with `inspect_step_output`, then pass its versioned reference to `run_python.inputRefs` to read the full table in the sandbox. Use `codeRef` to run saved Python source. Each execution step can read only the outputs supplied by its direct dependencies. See the [runtime guide](docs/dev-ops/RUNTIME_OPTIMIZATIONS.md).
 
 Parallel boundaries:
 - Steps with satisfied dependencies can run concurrently
@@ -594,9 +593,9 @@ Dashboard pages:
 
 ## 🚀 Quick Start
 
-See the [single-host deployment guide (Chinese)](docs/dev-ops/server/README.md) and [v2.0.0 upgrade guide](docs/dev-ops/V2_UPGRADE.md). **Upgrading from a V063 database to v2.0.0 requires V064–V069 in order**: personal models, Agent versions, knowledge ingestion, durable history, usage accounting, and artifacts/feedback. Earlier installations must first verify V061–V063, administrator ownership, and sharing scope. Do not rerun applied migrations.
+See the [single-host deployment guide](docs/dev-ops/server/README.md) and [v2.0.0 upgrade guide](docs/dev-ops/V2_UPGRADE.md). **Upgrading from a V063 database to v2.0.0 requires V064–V069 in order**: personal models, Agent versions, knowledge ingestion, durable history, usage accounting, and artifacts/feedback. Earlier installations must first verify V061–V063, administrator ownership, and sharing scope. Do not rerun applied migrations.
 
-Back up the old JAR/image, configuration, MySQL, existing vector/search data, and application file volumes; follow the deployment guide's maintenance procedure before migrating and starting the new version. Keep `MODEL_SECRET_MASTER_KEY` stable: it is a Base64-encoded random 32-byte encryption key, backed up separately from the database and never regenerated on restart/upgrade. Without it, platform models remain available but personal credentials are disabled. See [model connections](docs/dev-ops/MODEL_CONNECTIONS.md), [usage rules](docs/dev-ops/MODEL_USAGE.md), [knowledge ingestion (Chinese)](docs/dev-ops/KNOWLEDGE_INGESTION.md), and [run history (Chinese)](docs/dev-ops/RUN_HISTORY.md).
+Back up the old JAR/image, configuration, MySQL, existing vector/search data, and application file volumes; follow the deployment guide's maintenance procedure before migrating and starting the new version. Keep `MODEL_SECRET_MASTER_KEY` stable: it is a Base64-encoded random 32-byte encryption key, backed up separately from the database and never regenerated on restart/upgrade. Without it, platform models remain available but personal credentials are disabled. See [model connections](docs/dev-ops/MODEL_CONNECTIONS.md), [usage rules](docs/dev-ops/MODEL_USAGE.md), [knowledge ingestion](docs/dev-ops/KNOWLEDGE_INGESTION.md), and [run history](docs/dev-ops/RUN_HISTORY.md).
 
 ### Prerequisites
 
@@ -657,7 +656,7 @@ docs/dev-ops/sql-migrations
 
 Upgrading from v2.3.0 to v2.4.0 requires no new SQL. Deploy the backend and static pages together, reload open tabs and include `runId` in custom clients' steering and immediate-answer requests.
 
-Initialize a new database from the baseline in the deployment guide, then apply the missing migrations through `V078`. To upgrade from a V075 database, back it up and apply **V076 → V077 → V078** in order. These migrations add project spaces, source citations, and versioned originals. See the [v2.3.0 upgrade guide](docs/dev-ops/V2_UPGRADE.md#v230-升级).
+Initialize a new database from the baseline in the deployment guide, then apply the missing migrations through `V078`. To upgrade from a V075 database, back it up and apply **V076 → V077 → V078** in order. These migrations add project spaces, source citations, and versioned originals. See the [v2.3.0 upgrade guide](docs/dev-ops/V2_UPGRADE.md#v230-upgrade).
 
 ### Build
 
@@ -776,7 +775,7 @@ This project is licensed under the [MIT License](LICENSE).
 
 Focused contributions are welcome: documentation and setup improvements, reproducible smoke tests for Agent/MCP/RAG/SSE flows, small MCP governance cases, and observability improvements. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-**Questions or ideas?** [Open an issue](https://github.com/pengmoubuaixuexi/TAgent/issues) or [start a discussion](https://github.com/pengmoubuaixuexi/TAgent/discussions). 🙌
+**Questions or ideas?** [Open an issue](https://github.com/Abhishek-Sirugudu/Tagent/issues) or [start a discussion](https://github.com/Abhishek-Sirugudu/Tagent/discussions). 🙌
 
 ---
 

@@ -1,7 +1,7 @@
 server:
   port: 8091
 
-# 线程池配置
+# Thread pool configuration
 thread:
   pool:
     executor:
@@ -12,7 +12,7 @@ thread:
         block-queue-size: 5000
         policy: AbortPolicy
 
-# 简化配置，禁用数据库自动配置
+# Simplified configuration: disable database auto-configuration
 spring:
   autoconfigure:
     exclude:
@@ -27,7 +27,7 @@ spring:
       auto-config:
         enabled: false
 
-# 日志
+# Logging
 logging:
   level:
     root: info

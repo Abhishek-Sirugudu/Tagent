@@ -1,5 +1,5 @@
-# 命令执行 docker-compose -f docker-compose-environment-aliyun.yml up -d
-# docker 代理和使用文档；https://docs.docker.com/
+# Run command: docker-compose -f docker-compose-environment-aliyun.yml up -d
+# Docker proxy and usage documentation: https://docs.docker.com/
 version: '3.9'
 services:
   mysql:
@@ -62,7 +62,7 @@ services:
       retries: 3
 
   # RedisAdmin https://github.com/joeferner/redis-commander
-  # 账密 admin/admin
+  # Credentials: admin/admin
   redis-admin:
     image: registry.cn-hangzhou.aliyuncs.com/tagent/redis-commander:0.8.0
     container_name: redis-admin
@@ -83,7 +83,7 @@ services:
       redis:
         condition: service_healthy
 
-  # 软件；https://www.postgresql.org/ftp/pgadmin/pgadmin4
+  # Software: https://www.postgresql.org/ftp/pgadmin/pgadmin4
   vector_db:
     image: registry.cn-hangzhou.aliyuncs.com/tagent/pgvector:v0.5.0
     container_name: vector_db
@@ -109,7 +109,7 @@ services:
     networks:
       - my-network
 
-  # pg 管理工具
+  # PostgreSQL management tool
   pgadmin:
     image: dpage/pgadmin4:9.1.0
     container_name: vector_db_admin

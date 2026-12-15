@@ -1,33 +1,33 @@
-# Parallel Search MCP（可选）
+# Parallel Search MCP (Optional)
 
-通过 TAgent 已有的 `streamable-http` 装配路径接入 [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp)，提供 `web_search` 和 `web_fetch`。`https://search.parallel.ai/mcp` 支持匿名免费使用，不需要 Parallel API Key；免费层有速率限制，适合探索和轻量使用。这里只提供可选配置，不替换现有搜索服务。
+Integrates [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp) through TAgent's existing `streamable-http` assembly path to provide `web_search` and `web_fetch`. `https://search.parallel.ai/mcp` supports free anonymous access without a Parallel API Key; the free tier is rate-limited and suitable for exploration and lightweight usage. This only provides an optional configuration and does not replace existing search services.
 
-## 管理员手动配置与绑定
+## Manual Admin Configuration and Binding
 
-以下 SQL 用于已完成 V062、V063 的 v1.28.0 开发数据库，供管理员给自己的原始模型和 Agent 添加私有连接；迁移顺序见[工作区说明](../USER_AGENT_WORKSPACE.md#本地与生产迁移顺序)。不要在生产库直接试跑，也不要用这些 SQL 修改个人工作区生成的模型副本。
+The following SQL is intended for a v1.28.0 development database that has already completed V062 and V063, allowing an admin to add a private connection to their own original model and Agent. For migration ordering, see [Workspace Guide](../USER_AGENT_WORKSPACE.md#local-and-production-migration-order). Do not run this directly on a production database, and do not use these SQL statements to modify model copies generated in personal workspaces.
 
-在同一 SQL 会话中填写实际管理员的 `admin_user.user_id`（不是用户名）和模型 ID，先执行只读校验：
+In the same SQL session, fill in the actual admin's `admin_user.user_id` (not the username) and model ID, and run the read-only verification first:
 
 ```sql
-SET @parallel_owner = '<实际管理员 user_id>';
-SET @parallel_model = '<该管理员的原始模型 ID>';
+SET @parallel_owner = '<actual admin user_id>';
+SET @parallel_model = '<original model ID of that admin>';
 SET @parallel_mcp = 'parallel-search';
 
--- 必须返回一行：管理员启用，模型启用且归该管理员所有。
+-- Must return one row: the admin is enabled, and the model is enabled and owned by that admin.
 SELECT u.user_id, m.model_id
 FROM admin_user u
 JOIN ai_client_model m ON m.owner_user_id = u.user_id
 WHERE u.user_id = @parallel_owner AND u.role = 'ADMIN' AND u.status = 1
   AND m.model_id = @parallel_model AND m.status = 1 AND m.source_model_id IS NULL;
 
--- 以下两次查询都必须为空；否则先换一个未使用的 MCP ID，再重新校验。
+-- Both queries below must return empty; otherwise switch to an unused MCP ID and re-verify.
 SELECT mcp_id FROM ai_client_tool_mcp WHERE mcp_id = @parallel_mcp;
 SELECT id FROM ai_client_config
 WHERE source_type = 'model' AND source_id = @parallel_model
   AND target_type = 'tool_mcp' AND target_id = @parallel_mcp;
 ```
 
-仅在校验符合预期后继续。目标 Agent 和 Client 也必须属于同一管理员；模型绑定影响所有直接使用该模型的 Client，需要隔离时先创建独立的管理员模型。暂停相关运行后执行新增，任一步失败时执行 `ROLLBACK`，不要继续提交：
+Proceed only after verification matches expectations. The target Agent and Client must also belong to the same admin; model bindings affect all Clients directly using that model, so create a separate admin model first if isolation is needed. Pause related runs before inserting, and execute `ROLLBACK` if any step fails without committing:
 
 ```sql
 START TRANSACTION;
@@ -46,27 +46,27 @@ VALUES
 COMMIT;
 ```
 
-必须填写 `owner_user_id`：省略后会使用不可访问的 `__legacy_unowned__`，管理员也无法调用。`is_public=0` 保留管理员私用，不向普通用户分配连接。不要修改或删除已有绑定，也不要重复插入。重启应用后重新装配目标 Agent，管理员可在 `agent-config.html` 查看关系。
+`owner_user_id` is required: omitting it defaults to the inaccessible `__legacy_unowned__`, which even admins cannot invoke. `is_public=0` keeps the connection private to the admin and does not distribute it to regular users. Do not modify or delete existing bindings, and do not insert duplicates. After restarting the application and re-assembling the target Agent, admins can inspect the relationship in `agent-config.html`.
 
-传输配置与本目录的 [`transport.json`](transport.json) 相同，不添加认证头。超时 `180` 按秒读取。该配置走管理员维护路径，不需要开放个人 MCP 域名白名单。
+The transport configuration matches [`transport.json`](transport.json) in this directory without adding authentication headers. The timeout `180` is read in seconds. This configuration uses the admin maintenance path and does not require opening the personal MCP domain allowlist.
 
-可在对话页尝试：“搜索 Spring AI MCP 客户端文档，返回来源链接；读取 https://docs.parallel.ai/integrations/mcp/search-mcp 并总结匿名接入方式。”模型是否调用工具取决于模型与 Agent 配置。建议在同一会话的搜索和读取调用中复用稳定的 `session_id`；不要编造 `model_name`。
+You can try this prompt in the chat page: "Search for Spring AI MCP client documentation and return source links; read https://docs.parallel.ai/integrations/mcp/search-mcp and summarize the anonymous integration method." Whether the model invokes the tools depends on the model and Agent configuration. It is recommended to reuse a stable `session_id` across search and fetch calls in the same session; do not fabricate `model_name`.
 
-## 普通用户工作区与可选公共工具池
+## Regular User Workspaces and Optional Public Tool Pool
 
-- **个人连接**：先由管理员在 `agent.workspace.mcp-allowed-hosts` 中加入精确域名 `search.parallel.ai`，保留已有可信域名。用户在 `/user-agents.html` 的“我的 MCP”添加 Streamable HTTP 连接，地址填 `https://search.parallel.ai/mcp`，令牌留空，再在执行节点选择连接并保存。工作区会生成本人拥有的连接和节点授权；不能靠给平台源模型插入 SQL 绑定来替代此流程，`agent-config.html` 也不向普通用户开放。
-- **公共工具池（管理员另行选择）**：本示例默认不共享。管理员确认愿意向用户开放服务及其额度后，可将该源连接的 `is_public` 设为 `1`。用户登录或刷新登录态后获得本人的平台连接副本；已有个人节点需启用公共工具池并重新保存，才能纳入新连接。平台托管连接不要求用户配置个人域名白名单，副本不会自动同步后续源配置修改。完整边界见[公共工具目录说明](../USER_AGENT_WORKSPACE.md#公共工具目录与检索修复v063)。
+- **Personal Connection**: First, the admin adds the exact domain `search.parallel.ai` to `agent.workspace.mcp-allowed-hosts` while keeping existing trusted domains. Users add a Streamable HTTP connection under "My MCP" on `/user-agents.html` with URL `https://search.parallel.ai/mcp` and an empty token, then select the connection on the execution node and save. The workspace generates user-owned connections and node authorizations; you cannot replace this flow by inserting SQL bindings onto platform source models, and `agent-config.html` is not open to regular users.
+- **Public Tool Pool (Optional Admin Choice)**: Not shared by default in this example. Once an admin confirms willingness to expose the service and its quota to users, they can set `is_public` on that source connection to `1`. Users receive their own copy of the platform connection upon login or session refresh; existing personal nodes must enable the public tool pool and re-save to include the new connection. Platform-managed connections do not require users to configure the personal domain allowlist, and copies do not automatically sync subsequent source config changes. See full boundaries in [Public Tool Catalog Guide](../USER_AGENT_WORKSPACE.md#public-tool-catalog-and-retrieval-fix-v063).
 
-## 可复现的 MCP smoke test
+## Reproducible MCP Smoke Test
 
-安装 Java 17 和 Maven，从仓库根目录运行（依赖由项目 POM 声明）：
+Install Java 17 and Maven, then run from the repository root (dependencies are declared in the project POM):
 
 ```bash
-# 本地 HTTP fixture：验证实际装配、发现、工具执行及请求头，不调用外部服务
+# Local HTTP fixture: verifies actual assembly, discovery, tool execution, and request headers without calling external services
 mvn -pl ai-agent-station-study-app -am -Dtest=ParallelSearchMcpTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false test
 
-# 真实匿名端点：同一 loader 读取 transport.json，搜索并读取网页
+# Live anonymous endpoint: the same loader reads transport.json, searches, and fetches a web page
 mvn -pl ai-agent-station-study-app -am -Dtest=ParallelSearchMcpTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false -Dparallel.search.live=true test
 ```
 
-测试使用 mock DAO 代替数据库，经 `AgentRepository.queryAiClientToolMcpVOByMcpId` 解析配置，再由 `AiClientToolMcpNode.createMcpSyncClient` 创建客户端。无需启动 MySQL、Redis、应用或 LLM。真实测试直接执行 MCP 工具，断言结果包含来源 URL 和非空摘录；它不验证 LLM 的 Agent 推理循环或完整运行时所有权校验。默认测试不访问外网。真实测试会消耗免费层额度，限流或服务不可用时会失败，不应自动反复重试。
+The test uses a mock DAO in place of the database, parses configuration via `AgentRepository.queryAiClientToolMcpVOByMcpId`, and creates the client via `AiClientToolMcpNode.createMcpSyncClient`. No MySQL, Redis, application, or LLM needs to be running. The live test executes MCP tools directly and asserts that the result contains source URLs and non-empty excerpts; it does not verify the LLM Agent reasoning loop or full runtime ownership checks. Default tests do not access the external network. The live test consumes free-tier quota and will fail under rate limits or service unavailability; do not retry repeatedly in an automated loop.

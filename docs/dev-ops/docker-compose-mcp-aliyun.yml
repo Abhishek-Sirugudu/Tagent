@@ -1,7 +1,7 @@
 # /usr/local/bin/docker-compose -f /docs/dev-ops/environment/environment-docker-compose-2.4.yml up -d
 version: '3.8'
 # docker-compose -f docker-compose-mcp-aliyun.yml up -d
-# 你需要修改system为你自身系统的仓库名
+# Replace "system" with your own repository name
 services:
   mcp-server-csdn-app:
     #    image: tagent/mcp-server-csdn-app:1.1
@@ -15,7 +15,7 @@ services:
     environment:
       - TZ=PRC
       - SERVER_PORT=8101
-      - CSDN_API_CATEGORIES=Java场景面试宝典
+      - CSDN_API_CATEGORIES=Java Scenario Interview Guide
       - CSDN_API_COOKIE=${CSDN_API_COOKIE}
     logging:
       driver: "json-file"
@@ -28,7 +28,7 @@ services:
   mcp-server-weixin-app:
     image: registry.cn-hangzhou.aliyuncs.com/tagent/mcp-server-weixin-app:1.1
     container_name: mcp-server-weixin-app
-    # 增加下面这一行 entrypoint
+    # Add the entrypoint line below
     entrypoint: [ "java", "-jar", "/mcp-server-weixin-app.jar", "--weixin.api.app-id=${WEIXIN_API_APP_ID}", "--weixin.api.app-secret=${WEIXIN_API_APP_SECRET}", "--weixin.api.template-id=${WEIXIN_API_TEMPLATE_ID}", "--weixin.api.touser=${WEIXIN_API_TOUSER}" ]
     environment:
       - TZ=PRC

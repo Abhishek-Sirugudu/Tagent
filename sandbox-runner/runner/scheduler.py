@@ -134,7 +134,7 @@ class FairScheduler:
             kept = deque(j for j in queue if j.deadline > now)
             for job in queue:
                 if job.deadline <= now:
-                    self._finish(job, {"status": "BUSY", "message": "沙箱繁忙，排队超过 %d 秒仍未开始，请稍后重试"
+                    self._finish(job, {"status": "BUSY", "message": "Sandbox is busy; queued for more than %d seconds without starting. Please try again later."
                                                                    % int(self._queue_timeout)})
             if kept:
                 self._queues[user] = kept
@@ -177,7 +177,7 @@ class FairScheduler:
             try:
                 result = self._execute(job)
             except Exception as error:  # an executor bug must not lose the job
-                result = {"status": "ERROR", "message": "沙箱内部错误：%s" % type(error).__name__}
+                result = {"status": "ERROR", "message": "Sandbox internal error: %s" % type(error).__name__}
             with self._lock:
                 self._running -= 1
                 self._busy_runs.discard(job.run)

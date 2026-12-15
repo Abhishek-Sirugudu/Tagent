@@ -5,6 +5,6 @@
 # Default Kibana configuration for docker target
 server.host: "0"
 server.shutdownTimeout: "5s"
-elasticsearch.hosts: [ "http://elasticsearch:9200" ] # 记得修改ip
+elasticsearch.hosts: [ "http://elasticsearch:9200" ] # Remember to update the IP
 monitoring.ui.container.elasticsearch.enabled: true
 i18n.locale: "zh-CN"

@@ -40,7 +40,7 @@
 <!--            <artifactId>xfg-wrench-starter-task-job</artifactId>-->
 <!--        </dependency>-->
 
-        <!-- 系统模块 -->
+        <!-- System modules -->
         <dependency>
             <groupId>cn.bugstack.ai</groupId>
             <artifactId>ai-agent-station-study-api</artifactId>

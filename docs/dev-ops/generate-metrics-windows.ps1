@@ -1,12 +1,12 @@
-# Prometheus指标模拟生成脚本 (Windows PowerShell版本)
-# 用途：生成模拟的Prometheus格式指标数据，供Node Exporter的textfile收集器采集
-# 作者：AI Agent
-# 使用方法：.\generate-metrics-windows.ps1
+﻿# Prometheus simulated metrics generator script (Windows PowerShell version)
+# Purpose: Generate simulated Prometheus-format metrics data for Node Exporter's textfile collector
+# Author: AI Agent
+# Usage: .\generate-metrics-windows.ps1
 
-# 指标文件路径
+# Metrics file path
 $METRICS_FILE = "$env:TEMP\custom_metrics.prom"
 
-# 生成随机数的函数
+# Function to generate a random integer
 function Generate-Random {
     param(
         [int]$Min,
@@ -15,7 +15,7 @@ function Generate-Random {
     return Get-Random -Minimum $Min -Maximum ($Max + 1)
 }
 
-# 生成随机小数的函数
+# Function to generate a random decimal number
 function Generate-RandomDecimal {
     param(
         [int]$Min,
@@ -27,28 +27,28 @@ function Generate-RandomDecimal {
     return $result
 }
 
-# 检查必要的命令是否存在
+# Check if required commands exist
 function Check-Dependencies {
     $missingDeps = @()
     
-    # PowerShell内置了所需的功能，无需额外检查
+    # PowerShell includes the required functionality natively; no extra checks needed
     
     if ($missingDeps.Count -gt 0) {
-        Write-Host "❌ 缺少必要的命令: $($missingDeps -join ', ')" -ForegroundColor Red
-        Write-Host "请安装缺少的命令后重试" -ForegroundColor Red
+        Write-Host "❌ Missing required commands: $($missingDeps -join ', ')" -ForegroundColor Red
+        Write-Host "Please install the missing commands and try again" -ForegroundColor Red
         exit 1
     }
     
-    Write-Host "✅ 依赖检查通过" -ForegroundColor Green
+    Write-Host "✅ Dependency check passed" -ForegroundColor Green
 }
 
-# 初始化检查
-Write-Host "=== Prometheus指标模拟生成器 (Windows版) ===" -ForegroundColor Cyan
-Write-Host "开始时间: $(Get-Date)" -ForegroundColor Yellow
-Write-Host "指标文件路径: $METRICS_FILE" -ForegroundColor Yellow
+# Initialization check
+Write-Host "=== Prometheus Simulated Metrics Generator (Windows) ===" -ForegroundColor Cyan
+Write-Host "Start time: $(Get-Date)" -ForegroundColor Yellow
+Write-Host "Metrics file path: $METRICS_FILE" -ForegroundColor Yellow
 Check-Dependencies
 
-# 生成模拟指标
+# Generate simulated metrics
 function Generate-Metrics {
     $metricsContent = @"
 # HELP http_requests_total Total number of HTTP requests
@@ -80,10 +80,10 @@ memory_usage_bytes $(Generate-Random -Min 1000000000 -Max 8000000000)
 "@
 
     try {
-        # 写入指标文件
+        # Write metrics file
         $metricsContent | Out-File -FilePath $METRICS_FILE -Encoding UTF8 -Force
         
-        # 验证文件是否生成成功
+        # Verify whether the file was created successfully
         if (Test-Path $METRICS_FILE) {
             $fileSize = (Get-Item $METRICS_FILE).Length
             Write-Host "$(Get-Date): ✅ Generated metrics to $METRICS_FILE with proper permissions" -ForegroundColor Green
@@ -100,43 +100,43 @@ memory_usage_bytes $(Generate-Random -Min 1000000000 -Max 8000000000)
     }
 }
 
-# 信号处理函数
+# Signal handler function
 function Cleanup {
     Write-Host ""
-    Write-Host "$(Get-Date): 🛑 接收到停止信号，正在清理..." -ForegroundColor Yellow
+    Write-Host "$(Get-Date): 🛑 Stop signal received, cleaning up..." -ForegroundColor Yellow
     if (Test-Path $METRICS_FILE) {
-        Write-Host "$(Get-Date): 🗑️  删除指标文件: $METRICS_FILE" -ForegroundColor Yellow
+        Write-Host "$(Get-Date): 🗑️  Removing metrics file: $METRICS_FILE" -ForegroundColor Yellow
         Remove-Item -Path $METRICS_FILE -Force -ErrorAction SilentlyContinue
     }
-    Write-Host "$(Get-Date): ✅ 清理完成，脚本已停止" -ForegroundColor Green
+    Write-Host "$(Get-Date): ✅ Cleanup complete, script stopped" -ForegroundColor Green
     exit 0
 }
 
-# 注册信号处理 (Ctrl+C)
+# Register signal handler (Ctrl+C)
 $null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
     Cleanup
 }
 
-# 捕获 Ctrl+C
+# Catch Ctrl+C
 try {
     Write-Host ""
-    Write-Host "🚀 开始生成模拟指标数据..." -ForegroundColor Cyan
-    Write-Host "💡 按 Ctrl+C 停止脚本" -ForegroundColor Yellow
-    Write-Host "📊 指标更新间隔: 15秒" -ForegroundColor Yellow
+    Write-Host "🚀 Starting simulated metrics generation..." -ForegroundColor Cyan
+    Write-Host "💡 Press Ctrl+C to stop the script" -ForegroundColor Yellow
+    Write-Host "📊 Metrics update interval: 15s" -ForegroundColor Yellow
     Write-Host ""
     
-    # 持续生成指标
+    # Continuously generate metrics
     while ($true) {
         if (Generate-Metrics) {
-            Write-Host "$(Get-Date): 📈 指标数据更新成功" -ForegroundColor Green
+            Write-Host "$(Get-Date): 📈 Metrics data updated successfully" -ForegroundColor Green
         } else {
-            Write-Host "$(Get-Date): ⚠️  指标数据更新失败" -ForegroundColor Red
+            Write-Host "$(Get-Date): ⚠️  Metrics data update failed" -ForegroundColor Red
         }
-        Start-Sleep -Seconds 15  # 每15秒更新一次
+        Start-Sleep -Seconds 15  # Update every 15 seconds
     }
 }
 catch [System.Management.Automation.PipelineStoppedException] {
-    # 用户按下 Ctrl+C
+    # User pressed Ctrl+C
     Cleanup
 }
 finally {

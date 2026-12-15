@@ -26,7 +26,7 @@ class CappedWriter:
         if self.left <= 0:
             if not self.cut:
                 self.cut = True
-                self.stream.write("\n[输出过多，后面的内容已截断]\n")
+                self.stream.write("\n[Output too large, remaining content truncated]\n")
             return len(text)
         piece = text[: self.left]
         self.left -= len(piece)

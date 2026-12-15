@@ -53,7 +53,7 @@ replay_pid*.log
 browser-state-*.json
 browser-state-*-fingerprint.json
 .m2/
-RAGS测评/
+RAGS-evaluation/
 SPEED_OPTIMIZATION_PLAN.md
 SPEED_OPTIMIZATION_PROGRESS.md
 scripts/

@@ -1,17 +1,17 @@
-# 基础镜像，可以先执行 docker pull openjdk:17-ea-17-jdk-slim-buster
+# Base image; you can run `docker pull openjdk:17-ea-17-jdk-slim-buster` first
 FROM registry.cn-hangzhou.aliyuncs.com/tagent/openjdk:17-ea-17-jdk-slim-buster
 
-# 作者
+# Maintainer
 LABEL maintainer="TAgent"
 
-# 配置
+# Configuration
 ENV PARAMS=""
 
-# 时区
+# Timezone
 ENV TZ=PRC
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-# 修复 Debian Buster 软件源问题并安装 Node.js 环境
+# Fix Debian Buster apt sources and install Node.js environment
 RUN echo "deb http://archive.debian.org/debian buster main" > /etc/apt/sources.list && \
     echo "deb http://archive.debian.org/debian-security buster/updates main" >> /etc/apt/sources.list && \
     echo "Acquire::Check-Valid-Until false;" > /etc/apt/apt.conf.d/99no-check-valid-until && \
@@ -27,10 +27,10 @@ RUN echo "deb http://archive.debian.org/debian buster main" > /etc/apt/sources.l
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 验证 Node.js 环境（可选）
+# Verify Node.js environment (optional)
 RUN node -v && npm -v
 
-# 添加应用
+# Add application
 ADD target/ai-agent-station-study-app.jar /ai-agent-station-study-app.jar
 
 ENTRYPOINT ["sh","-c","java -jar $JAVA_OPTS /ai-agent-station-study-app.jar $PARAMS"]

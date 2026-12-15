@@ -1,77 +1,77 @@
-# 运行控制、Flow 结果传递与诊断
+# Run Control, Flow Result Passing, and Diagnostics
 
-## 1. 运行控制与终态
+## 1. Run Control and Terminal States
 
-- 引导、立即回答和取消都通过 `sessionId` 与 `runId` 定位。调度层先检查当前运行，执行策略再核对实际持有的上下文。过期请求返回失败，前端应提示刷新，不能自动转发到新的 Run。
-- 后台任务先看当前工作进程和快照。如果快照缺失或仍在执行，按任务所有者查询持久历史。历史仍在运行或等待确认时继续等。宽限期结束后仍无成功依据时记录失败，避免向用户误发成功通知。
-- EvalOps 的轮询先查 Redis 的评测状态键。旧快照没有状态键时回退到元数据。终态再读取完整快照并复核，超时和异常仍走原有收尾路径。
+- Steering, answer-now, and cancellation are all located by `sessionId` and `runId`. The scheduling layer checks the current run first, and the execution policy then verifies the actually held context. Stale requests return a failure, and the frontend should prompt the user to refresh instead of automatically forwarding to a new Run.
+- Background tasks check the current worker process and snapshot first. If the snapshot is missing or still executing, persistent history is queried by task owner. If the history is still running or awaiting confirmation, waiting continues. If there is still no basis for success after the grace period ends, a failure is recorded to avoid falsely sending a success notification to the user.
+- EvalOps polling checks the evaluation status key in Redis first. When an older snapshot lacks the status key, it falls back to metadata. Upon reaching a terminal state, the full snapshot is read and re-verified; timeouts and exceptions still follow the original finalization path.
 
-## 2. Flow 的步骤结果
+## 2. Flow Step Results
 
-规划器照旧给出步骤和依赖。上游执行完成后，框架从实际回复和工具回执整理结果。下游自行决定使用预览、查询原文或请求沙箱处理。
+The planner provides steps and dependencies as usual. After upstream execution completes, the framework organizes results from the actual reply and tool receipts. Downstream steps decide on their own whether to use previews, query original content, or request sandbox processing.
 
-| 来源 | 下游可以做什么 |
+| Source | What Downstream Steps Can Do |
 | --- | --- |
-| 步骤正文 | 优先使用“输出数据”，旧回复没有此字段时使用完整回复。保留已有的“结果描述”作为摘要。 |
-| 保存成功的 CODE、MARKDOWN、TABLE | 阅读片段时用 `inspect_step_output`。需要用 Python 处理整份内容时优先用 `inputRefs`，直接执行已保存的 Python 源码时用 `codeRef`。 |
-| 沙箱已保存的文件和图片 | 读取文件名与版本等元数据。需要处理文件时通过 `run_python.inputRefs` 放到只读输入目录。 |
-| 本次运行的工具证据 | 只有原文已保存并读回核对后才发放引用。优先保留上游回答中采用的真实引用，未指明时取最近两条作为辅助资料。 |
+| Step body | Prefer "output data"; fall back to the full reply if an older reply lacks this field. Keep the existing "result description" as the summary. |
+| Saved CODE, MARKDOWN, TABLE | Use `inspect_step_output` to read chunks. Prefer `inputRefs` when the whole content needs to be processed in Python, and use `codeRef` to directly execute saved Python source code. |
+| Sandbox-saved files and images | Read metadata such as filename and version. When files need processing, place them into the read-only input directory via `run_python.inputRefs`. |
+| Tool evidence from this run | References are issued only after the original content has been saved and read back for verification. Prefer retaining real references adopted in the upstream reply; if unspecified, take the most recent two as supporting material. |
 
-同一用户在同一 Run 中读取同一产物的同一版本时，拿到相同的 `outputId`。换用户、Run、产物或版本都会改变这个编号。步骤正文和临时工具证据的 `outputId` 仍限当前消费步骤的本次尝试使用。
+When the same user reads the same version of the same artifact within the same Run, they receive the same `outputId`. Changing the user, Run, artifact, or version changes this ID. `outputId` values for step bodies and temporary tool evidence remain restricted to the current attempt of the consuming step.
 
-每个步骤独立维护可访问清单。执行步骤只能读取实际列出的直接依赖，最终合成可以读取已完成的步骤。假设 A 保存了文档，B 读取它并在回答中提到了编号。C 同时依赖 A、B 时可以使用相同编号。C 只依赖 B 时，即使能从文字里看到编号，也无法借此读取 A 的文档。
+Each step independently maintains its accessible manifest. Execution steps can only read the direct dependencies actually listed, while final synthesis can read completed steps. Suppose A saves a document, and B reads it and mentions the ID in its reply. If C depends on both A and B, it can use the same ID. If C depends only on B, even if it can see the ID in the text, it cannot use it to read A's document.
 
-每步最多保留 10 个已保存产物和 2 个辅助引用。注入预览单步上限为 6,000 字符，总预算为 24,000 字符。未额外调用模型做压缩。
+Each step retains at most 10 saved artifacts and 2 auxiliary references. Injected previews are capped at 6,000 characters per step, with a total budget of 24,000 characters. No extra model calls are made for compression.
 
-例如第一步生成 Python 代码并成功保存，第二步需要运行它。模型在第二步可以发送如下参数，其中引用来自本次实际提示。
+For example, if step 1 generates Python code and saves it successfully, and step 2 needs to run it, the model can send the following parameters in step 2, where the references come from the actual current prompt.
 
 ```json
-{"codeRef":"a_示例代码引用","inputRefs":["a_示例文件引用"],"purpose":"运行已保存脚本并生成图表"}
+{"codeRef":"a_example_code_ref","inputRefs":["a_example_file_ref"],"purpose":"Run the saved script and generate a chart"}
 ```
 
-- `codeRef` 仅允许已保存的 Python CODE，和原来的 `code` 二选一。文件引用可与 `inputFiles` 合用，合计最多 10 个。引用的产物文件合计不超过 20 MB。文件名冲突或原版本不可读时明确报错。
-- `inputRefs` 在只读目录 `/input` 提供指定版本的文件，文档导出为 Markdown，表格导出为 CSV。使用目录中的实际文件名，避免把整份原文复制到脚本中。只有模型实际选择该方式后，才能省下重写数据的开销。
-- 若引用无效，检查错误中的 `hint` 和 `availableOutputs`。候选从当前步骤已列出的输入中按用途筛选，最多返回 6 项，只供核对。权限、版本和实际可读性在使用时检查。模型应核对来源与版本后重试，无法取得必需的原文时说明缺失。框架不会自行替换版本、重新执行代码或扩大依赖范围。
-- `inspect_step_output` 使用 `outputId`、`offset`、`limit`，单页最多 4,000 字符。后续页按返回的 `nextOffset` 读取。工具证据还支持 `jsonPointer`。二进制文件不会作为正文返回。
-- 重做时，只继承不需要重跑的已完成步骤。旧 Run 的临时工具证据不复用，持久产物按原版本和当前所有者重新读取。旧快照只有文本也能使用。
-- 最终合成不开放业务工具或沙箱。立即回答遵循原有工具开关，长文本按各步骤分配预览，硬预算耗尽时保留原始完成结果的兜底路径。
+- `codeRef` allows only saved Python CODE and is mutually exclusive with the original `code` field. File references can be combined with `inputFiles`, up to 10 in total. Referenced artifact files must not exceed 20 MB in total. An explicit error is returned on filename conflicts or when the original version is unreadable.
+- `inputRefs` provides the specified version of files in the read-only directory `/input`, exporting documents as Markdown and tables as CSV. Use the actual filenames in the directory to avoid copying the entire original content into the script. Savings from not rewriting data occur only when the model actually chooses this approach.
+- If a reference is invalid, check `hint` and `availableOutputs` in the error. Candidates are filtered by purpose from the inputs already listed for the current step, returning at most 6 items for verification only. Permissions, version, and actual readability are checked at usage time. The model should verify the source and version before retrying, and state what is missing if required original content cannot be obtained. The framework will not substitute versions, re-execute code, or expand the dependency scope on its own.
+- `inspect_step_output` uses `outputId`, `offset`, and `limit`, with at most 4,000 characters per page. Subsequent pages are read using the returned `nextOffset`. Tool evidence also supports `jsonPointer`. Binary files are not returned as text bodies.
+- When redoing a step, only completed steps that do not need to be re-run are inherited. Temporary tool evidence from an old Run is not reused; persistent artifacts are re-read by their original version and current owner. Old snapshots with text only can still be used.
+- Final synthesis does not expose business tools or the sandbox. Answer-now follows the existing tool switches, long texts allocate previews across steps, and a fallback path retains original completion results when the hard budget is exhausted.
 
-## 3. 工具诊断
+## 3. Tool Diagnostics
 
-打开「运行历史 → 加载完整轨迹」，展开一次模型请求。先看实际发送的工具，再看模型请求的调用，最后查看工具执行记录。沙箱未启用、连接未配置、节点关闭、阶段限制等原因来自当次工具选择过程。配置齐全不保证远端响应正常。历史数据缺少诊断字段时不推断原因。
+Open "Run History → Load Full Trace" and expand a model request. First check the tools actually sent, then check the calls requested by the model, and finally view the tool execution records. Reasons such as sandbox disabled, connection not configured, node disabled, or phase restriction come from that specific tool selection pass. Complete configuration does not guarantee a normal remote response. Do not infer causes when historical data lacks diagnostic fields.
 
-## 4. 运行进展
+## 4. Run Progress
 
-对话页按当前请求展示推理、正文或工具参数生成状态。流式轨迹记录首次收到各类片段的相对时间，推理字符数只统计服务商返回的内容。相同步骤、工具和参数的重复调用会比较原始结果是否相同。该比较只用于排查，无法由此直接判断推理是否陷入循环，也不会触发自动终止。
+The chat page displays reasoning, body, or tool argument generation status for the current request. The streaming trace records the relative time when each type of chunk is first received, and reasoning character counts only count content returned by the provider. Repeated calls with the same step, tool, and parameters compare whether raw results are identical. This comparison is for troubleshooting only; it cannot directly determine whether reasoning is stuck in a loop and does not trigger automatic termination.
 
-### 工具参数生成期间的等待
+### Waiting During Tool Argument Generation
 
-Fixed、Auto 和 Flow 共用流式超时规则。默认首次有效输出等待 300 秒，普通输出空闲上限 120 秒，工具真正开始执行后使用独立的工具时限。浏览器进度更新不会延长这些时限。
+Fixed, Auto, and Flow share the same streaming timeout rules. By default, waiting for the first valid output is 300 seconds, the idle limit for normal output is 120 seconds, and tools use separate tool timeouts once execution actually begins. Browser progress updates do not extend these timeouts.
 
-当模型已开始输出工具调用，但下一段参数迟迟没有到达，服务端可能只发 SSE 注释心跳。此时检查两项时限，任一到期就结束等待。
+When the model has started outputting a tool call, but the next segment of arguments is delayed, the server may send only SSE comment heartbeats. Two timeouts are checked at this time, and waiting ends when either expires:
 
-- 距离最近一次有效输出或该阶段的服务端心跳达到 `agent.streaming.idle-timeout-seconds`，默认 120 秒。
-- 距离最近一次真实工具调用片段达到 `agent.streaming.tool-argument-timeout-seconds`，默认 300 秒。连续心跳无法重置此上限。将该配置设为与普通空闲时限相同可关闭延长等待。
+- Time since the last valid output or server heartbeat in this phase reaches `agent.streaming.idle-timeout-seconds` (default: 120 seconds).
+- Time since the last real tool call chunk reaches `agent.streaming.tool-argument-timeout-seconds` (default: 300 seconds). Continuous heartbeats cannot reset this cap. Setting this property equal to the normal idle timeout disables extended waiting.
 
-首包等待、纯推理、普通正文不会因为心跳获得延期。收到工具调用结束标记、进入工具执行或开始下一次模型请求时，不沿用先前的心跳。取消和 Run 的总预算仍然生效。
+First-packet waiting, pure reasoning, and normal body text do not receive extensions from heartbeats. Earlier heartbeats are not carried over upon receiving a tool call end marker, entering tool execution, or starting the next model request. Cancellation and the Run's total budget remain in effect.
 
-## 5. 执行、交付与评审
+## 5. Execution, Delivery, and Review
 
-运行历史展示已保存的产物版本数、未保存或跳过的次数，以及最近一次 Auto 评审。没有文件回执的普通问答仍可正常完成。评测详情单独显示执行状态、隔离检查与规则评分。评测期间不保存个人产物，文档类检查字段和内容结构，沙箱文件检查非空及读取长度是否与声明一致。这些检查不能证明内容正确。
+Run History displays the number of saved artifact versions, unsaved or skipped counts, and the latest Auto review. Normal Q&A without file receipts still completes normally. Evaluation details separately display execution status, isolation checks, and rule scores. Personal artifacts are not saved during evaluation; document-type items check fields and content structure, while sandbox files check non-emptiness and whether read length matches what was declared. These checks do not prove content correctness.
 
-### Auto 汇总复用已交付产物
+### Auto Summary Reusing Delivered Artifacts
 
-质检和汇总只读取本次 Run 当前用户的服务端保存回执。清单按产物 ID 保留最新版本，最多 10 项，包含编号、版本、格式和标题。清单不携带正文、下载凭据或存储路径。质检要核对用户要求的交付物是否齐全，区分中间文件与成品。
+Quality inspection and summary read only server-side save receipts for the current user in the current Run. The manifest keeps the latest version per artifact ID, up to 10 items, containing ID, version, format, and title. It does not carry body text, download credentials, or storage paths. Quality inspection must verify that the deliverables requested by the user are complete and distinguish intermediate files from finished products.
 
-本轮执行已成功保存文档、表格或代码，且任务完成、质检通过或可交付、有完整回执并无保存失败时，Auto 的汇总请求只保留读取附件的权限。它通过已有产物卡片交付，不能再次调用 `create_artifact`。没有产物、仅有沙箱文件、清单不完整、保存失败或质检未确认时保留原来的补交能力。立即回答仍走原来的工具策略。
+When the current execution round has successfully saved a document, table, or code, and the task is completed, quality inspection passed or is deliverable, receipts are complete, and there are no save failures, Auto's summary request retains only the permission to read attachments. It delivers via the existing artifact cards and cannot call `create_artifact` again. If there are no artifacts, only sandbox files, an incomplete manifest, save failures, or unconfirmed quality inspection, the original fallback capability to submit an artifact is retained. Answer-now still follows the existing tool policy.
 
-## 发布前复核
+## Pre-Release Verification
 
-1. 在同一会话中结束 A、启动 B，再发送针对 A 的旧干预请求。确认 B 继续执行。
-2. 用 Flow 保存一份 Python 代码，下一步读回并生成文件。检查工具轨迹中的版本引用、文件卡片和下载内容。重做第二步，确认没有重跑第一步或复用旧的临时证据。
-3. 对比节点开启和关闭代码执行时的请求，确认诊断与真实工具定义一致。另测 Fixed 普通问答、Auto 评审以及立即回答。
-4. 用小型评测集验证未保存个人文件，检查执行结果与规则评分可以独立变化。
-5. 用流式工具调用分别模拟参数暂停期间持续有心跳、心跳停止以及超过参数等待上限，确认前者能继续，后两者按对应时限停止。
-6. 用 Auto 生成文档，核对执行阶段的保存回执、质检结果以及汇总阶段的工具清单。另测一次只有中间文件的任务，确认汇总仍能补交文档。
+1. In the same session, end A, start B, and then send an old intervention request targeting A. Confirm B continues executing.
+2. Save a Python code artifact using Flow, then read it back in the next step and generate a file. Inspect the version references, file cards, and downloaded content in the tool trace. Redo the second step and confirm the first step is not re-run and old temporary evidence is not reused.
+3. Compare requests when code execution is enabled vs. disabled on a node, confirming diagnostics match the actual tool definitions. Also test Fixed normal Q&A, Auto review, and answer-now.
+4. Use a small evaluation set to verify personal files are not saved, and check that execution results and rule scores can vary independently.
+5. With streaming tool calls, simulate continuous heartbeats during an argument pause, stopped heartbeats, and exceeding the argument wait cap; confirm the first continues and the latter two stop at their respective timeouts.
+6. Generate a document with Auto, and verify the execution-phase save receipts, quality inspection result, and summary-phase tool list. Also test a task with only intermediate files to confirm summary can still submit a fallback document.
 
-本次没有 SQL 迁移。部署时同步切换后端和静态页面，已打开的旧页面需要刷新后再使用引导或立即回答。
+There is no SQL migration for this release. Switch the backend and static pages together during deployment; already-open old pages must be refreshed before using steering or answer-now.

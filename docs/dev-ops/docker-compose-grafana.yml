@@ -1,8 +1,8 @@
 # Grafana MCP server https://github.com/grafana/mcp-grafana
 version: '3.9'
-# 执行脚本；docker-compose -f docker-compose-grafana-aliyun.yml up -d
+# Run command: docker-compose -f docker-compose-grafana-aliyun.yml up -d
 services:
-  # 数据采集
+  # Data collection
   prometheus:
     image: bitnami/prometheus:2.47.2
     container_name: prometheus
@@ -14,8 +14,8 @@ services:
     networks:
       - my-network
 
-  # 监控界面；
-  # 数据库配置说明，本地docker，链接非docker内的本地mysql，可以配置 host.docker.internal 或者本地IP地址。
+  # Monitoring dashboard;
+  # Database configuration note: For local Docker connecting to a local MySQL outside Docker, configure host.docker.internal or the local IP address.
   grafana:
     image: grafana/grafana:10.2.0
     container_name: grafana
@@ -35,7 +35,7 @@ services:
     networks:
       - my-network
 
-  # 监控服务 mcp https://github.com/grafana/mcp-grafana
+  # Monitoring MCP service https://github.com/grafana/mcp-grafana
   grafana-mcp:
     image: mcp/grafana
     container_name: grafana-mcp
@@ -48,7 +48,7 @@ services:
     networks:
       - my-network
 
-  # 模拟指标库
+  # Simulated metrics exporter
   node-exporter:
     image: prom/node-exporter:v1.9.1
     container_name: node-exporter

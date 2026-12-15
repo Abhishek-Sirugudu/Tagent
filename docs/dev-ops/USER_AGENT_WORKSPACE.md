@@ -1,42 +1,42 @@
-# 个人 Agent 工作区
+# Personal Agent Workspace
 
-## 用户入口
+## User Entry Point
 
-登录后从首页进入 **我的 Agent**（`/user-agents.html`）。
+After logging in, go to **My Agents** (`/user-agents.html`) from the home page.
 
-- V063 将归属管理员、已启用、未归档且不是副本的原始 Agent 发布到公共库。新用户注册并登录、旧用户刷新登录态时，自动分配本人的运行副本；保留用户主动归档的状态。分配只写数据库，不会在登录时连接外部 MCP。公共副本不占个人自建 Agent 的 30 个配额。
-- 创建个人 Agent：先选择执行模式，在左侧节点图选择节点，右侧分别配置模型、Prompt、MCP 连接及 Advisor；具体工具在运行时按需加载。Fixed 支持 1–8 个顺序节点，Auto 保留分析/执行/质检/总结四阶段，Flow 保留能力分析/规划/执行三个角色，具体任务 DAG 在运行时生成。
-- **AI 辅助搭建**位于编辑器内，调用所选平台模型为每个节点生成独立指令。生成结果先预览，点击“应用到画布”后可修改，最后由用户保存。不再创建独立的搭建助手对话；以前的助手数据保留，但从可用 Agent 列表移除。
-- 从节点的“MCP 工具”直接添加并绑定连接，也可以在“我的 MCP”管理连接。新绑定按连接授权，无需先手动发现工具；运行时按需读取目录并加载相关工具。“查看工具”用于诊断，仅调用 MCP 的工具列表，不调用收费模型或执行任何业务工具。已有逐工具限制保留，明确转换并保存后才授权整个连接。凭据写入后不回显，留空保留，勾选清除才删除。平台托管连接可选入个人执行节点，连接地址和凭据仍不可编辑。未配置个人 MCP 域名白名单不会阻止使用平台工具。
-- 普通用户能查看自己的 LLM 用量和 MCP 运行情况。管理员可以显式切换全站视图。PV / UV / 新增注册已移到 `/admin-stats.html`，对应 API 继续要求管理员。
+- V063 publishes original Agents that are admin-owned, enabled, unarchived, and not copies to the public library. When a new user registers and logs in, or when an existing user refreshes their login state, their own runtime copy is automatically allocated; user-initiated archive status is preserved. Allocation only writes to the database and does not connect to external MCP servers at login. Public copies do not count toward the 30-Agent quota for user-created Agents.
+- Creating a personal Agent: first choose an execution mode, select a node in the node graph on the left, and configure the model, Prompt, MCP connections, and Advisor on the right; specific tools are loaded on demand at runtime. Fixed supports 1–8 sequential nodes; Auto retains the four phases of analysis/execution/quality inspection/summary; Flow retains the three roles of capability analysis/planning/execution, with the concrete task DAG generated at runtime.
+- **AI-Assisted Setup** is inside the editor and calls the selected platform model to generate separate instructions for each node. Generated results are previewed first, become editable after clicking "Apply to Canvas", and are finally saved by the user. A separate setup assistant conversation is no longer created; previous assistant data is retained but removed from the available Agent list.
+- Add and bind connections directly from the node's "MCP Tools", or manage connections in "My MCP". New bindings authorize by connection without requiring manual tool discovery first; at runtime, the catalog is read on demand and relevant tools are loaded. "View Tools" is for diagnostics only—it calls only MCP's tool list without calling paid models or executing any business tools. Existing per-tool restrictions are preserved and only authorize the entire connection after explicit conversion and saving. Credentials are not echoed after saving; leaving them blank preserves them, and checking clear deletes them. Platform-managed connections can be opted into personal execution nodes, while connection addresses and credentials remain non-editable. Not configuring a personal MCP domain whitelist does not block using platform tools.
+- Regular users can view their own LLM usage and MCP runtime status. Administrators can explicitly switch to the site-wide view. PV / UV / new registrations have been moved to `/admin-stats.html`, and the corresponding APIs continue to require administrator privileges.
 
-本版模型由平台提供；模型目录不含 API 地址和密钥。用户自带模型的界面和凭据生命周期不在本版开放，后续可利用 API / Model 已添加的所有者字段扩展。
+In this release, models are provided by the platform; the model catalog does not contain API URLs or keys. UI and credential lifecycle for user-supplied models are not opened in this release and can be extended later using the owner fields already added to API / Model.
 
-## 数据和运行边界
+## Data and Runtime Boundaries
 
-`V062__user_agent_workspace.sql` 为现有 Agent、Client、API、Model、Prompt、Advisor、MCP 表增加所有者；不复制账号、对话或知识库数据。既有配置归现有 `username=admin AND role=ADMIN` 账户，V062 先发布三条指定 Agent，随后 V063 发布全部符合条件的管理员原始 Agent 和指定的 11 个 MCP。找不到该管理员时使用不可访问哨兵，执行前必须确认该账户的实际 `user_id` 与启用状态，不能把未知归属改成公共。
+`V062__user_agent_workspace.sql` adds owners to the existing Agent, Client, API, Model, Prompt, Advisor, and MCP tables; it does not copy account, conversation, or knowledge base data. Existing configurations belong to the existing `username=admin AND role=ADMIN` account; V062 first publishes three designated Agents, and then V063 publishes all qualifying admin original Agents and 11 designated MCPs. If that administrator cannot be found, an inaccessible sentinel is used; before execution, you must confirm the actual `user_id` and enabled status of that account and must not turn unknown ownership into public.
 
-个人 Agent 保存为一份经过白名单校验的配置 JSON，并在同一事务中生成可被原有执行引擎读取的 Client / Model / Prompt / Advisor / Flow 关系。更新采用版本校验，提交后失效装配缓存、移除旧图的运行 Bean；冲突返回 409，前端保留未保存输入。归档后禁止新调用。
+A personal Agent is saved as a whitelist-validated configuration JSON, and in the same transaction generates Client / Model / Prompt / Advisor / Flow relationships readable by the existing execution engine. Updates use version checks, invalidating assembly caches and removing runtime beans of the old graph upon commit; conflicts return 409 and the frontend preserves unsaved input. New calls are forbidden after archiving.
 
-节点编辑器使用 `workspace_config.schemaVersion=2` 的 `nodes` 数组，复用 V062 后的现有表，节点结构不需要新表；本次公共工具目录需再执行 V063，为 MCP 增加 `is_public` 开关。每个节点独享 Client、模型引用副本、Prompt 和 Advisor；平台 API 密钥仍只保存在平台 API 中。旧版扁平个人配置读取时转换为节点结构，只有显式保存才重建关系图。旧 API 的扁平保存请求仍可接收，工具只分配给可执行业务工具的节点。
+The node editor uses the `nodes` array of `workspace_config.schemaVersion=2`, reusing the post-V062 tables without requiring new tables for node structures; this public tool catalog requires running V063 as well to add the `is_public` switch to MCP. Each node has its own exclusive Client, model reference copy, Prompt, and Advisor; platform API keys remain stored only in platform APIs. Legacy flat personal configurations are converted to node structures when read, and the relationship graph is rebuilt only upon explicit save. Flat save requests to the old API are still accepted, with tools assigned only to nodes that can execute business tools.
 
-模型副本 `capabilities_json.workspaceNode` 由服务端写入节点 ID、Client ID、所属 Agent 和工具授权上限。模型装配、实际工具调用以及动态恢复都限制到该节点；不能通过另一个节点的动态租约扩大权限。新节点的记忆 Advisor 不再自动传播到其他节点。Auto / Flow 的非执行角色不绑定业务 MCP，Flow 的能力分析读取执行器授权清单。节点编辑器按 MCP 连接绑定，具体工具由运行时按需匹配；已有逐工具授权保持原样，用户明确转换并保存后才扩大到整个连接。
+The model copy `capabilities_json.workspaceNode` is written by the server with the node ID, Client ID, owning Agent, and tool authorization ceiling. Model assembly, actual tool calls, and dynamic recovery are all restricted to that node; permissions cannot be escalated via another node's dynamic lease. Memory Advisors on new nodes no longer automatically propagate to other nodes. Non-execution roles in Auto / Flow do not bind business MCPs, and Flow's capability analysis reads the executor's authorization list. The node editor binds by MCP connection and matches concrete tools on demand at runtime; existing per-tool authorizations remain unchanged and expand to the whole connection only after the user explicitly converts and saves.
 
-Flow 执行节点具有两份独立指令：`taskPrompt` 附加在子任务执行的固定协议之后，`systemPrompt` 和输出要求用于最终整合。Auto 的质检协议、Flow 的计划 JSON、运行步骤格式占位符仍由服务端维护；界面不提供任意改写执行协议或自由连线。
+Flow execution nodes have two independent instructions: `taskPrompt` is appended after the fixed protocol for subtask execution, while `systemPrompt` and output requirements are used for final integration. Auto's quality inspection protocol, Flow's plan JSON, and run-step format placeholders remain maintained by the server; the UI does not allow arbitrary rewriting of execution protocols or free-form wiring.
 
-当前单实例部署中，Agent 运行期间拒绝修改其执行图、归档或修改其使用的个人 MCP，提示等待运行结束；事务提交或回滚后都会释放编辑锁。这避免 Auto / Flow 执行到一半被替换配置。此锁不是跨实例协调机制，扩展为多实例前需要分布式运行/编辑租约或不可变版本图。
+In the current single-instance deployment, modifying an Agent's execution graph, archiving it, or modifying a personal MCP it uses is rejected while the Agent is running, prompting the user to wait for the run to finish; edit locks are released after transaction commit or rollback. This prevents configurations from being replaced mid-execution in Auto / Flow. This lock is not a cross-instance coordination mechanism; scaling to multiple instances will require distributed run/edit leases or immutable version graphs.
 
-公共 Agent 分配时复制执行关系图，只保留已经公开的 MCP 绑定，私有文件/Git/运维/外部账号工具不复制；资源 ID 和连接归当前用户；同一用户多个公共 Agent 引用同一源 MCP 时复用该用户的连接。副本是使用时的快照，不自动同步后续源配置修改。原公共 Agent 下架、源 MCP 停用或撤回公开、平台源模型撤销或 API 停用后，下一次入口校验会阻止相应调用。已经向外部服务发送的请求不能撤回。
+When a public Agent is allocated, its execution relationship graph is copied, keeping only MCP bindings that are already public; private file/Git/ops/external-account tools are not copied. Resource IDs and connections belong to the current user; when multiple public Agents of the same user reference the same source MCP, that user's connection is reused. A copy is a snapshot at the time of use and does not automatically sync subsequent source configuration changes. Once the original public Agent is unpublished, the source MCP is disabled or unshared, or the platform source model is revoked or API disabled, the next entry check blocks the corresponding calls. Requests already sent to external services cannot be recalled.
 
-**公共工具仍使用平台的外部账号和配额。应用内连接隔离不等于外部账号隔离。** 管理员只应发布确实愿意共享的工具能力，原有人工审批规则仍适用。普通用户既不能读取平台令牌，也不能修改受保护公共副本来转发令牌。
+**Public tools still use the platform's external accounts and quotas. In-app connection isolation does not equal external account isolation.** Administrators should publish only tool capabilities they genuinely intend to share, and existing manual approval rules still apply. Regular users can neither read platform tokens nor modify protected public copies to forward tokens.
 
-调度入口、自动路由、装配、动态工具搜索、缓存命中和工具实际调用均校验用户归属。MCP 回调以 MCP ID 和工具名定位，避免不同连接同名工具互相覆盖。工具向量搜索限制到当前 Agent 可用的连接。公共 Agent 可以按需检索公共工具库；个人节点可用 `usePublicTools` 开关启用公共工具池，新建模板默认在执行节点启用，已有配置保持原值，可勾选后保存。具体连接显式勾选了部分工具时，该范围优先于公共工具池。
+Scheduling entry points, auto-routing, assembly, dynamic tool search, cache hits, and actual tool calls all verify user ownership. MCP callbacks are located by MCP ID and tool name so same-named tools across different connections do not overwrite each other. Tool vector search is restricted to connections available to the current Agent. Public Agents can retrieve from the public tool library on demand; personal nodes can enable the public tool pool with the `usePublicTools` toggle—enabled by default on execution nodes in new templates, while existing configurations keep their original values and can be checked and saved. When specific tools are explicitly checked on a concrete connection, that scope takes precedence over the public tool pool.
 
-RAG 继续使用既有知识库；个人编辑器只能选择自己的知识标签。检索强制用户过滤，身份缺失或冲突不检索；父文档恢复也校验所有者。全局语义缓存等未经用户隔离确认的 Advisor 不出现在个人配置或公共副本中。
+RAG continues to use the existing knowledge base; personal editors can select only their own knowledge tags. Retrieval enforces user filtering and does not retrieve when identity is missing or conflicting; parent document restoration also checks ownership. Advisors not verified for user isolation, such as global semantic cache, do not appear in personal configurations or public copies.
 
-## 个人 MCP 策略
+## Personal MCP Policy
 
-个人连接仅支持 HTTPS SSE / Streamable HTTP 和 Bearer 令牌。默认不开放任何域名；管理员通过以下配置开放可信服务的精确域名：
+Personal connections support only HTTPS SSE / Streamable HTTP and Bearer tokens. No domains are open by default; administrators open exact domains of trusted services through the following configuration:
 
 ```yaml
 agent:
@@ -44,96 +44,96 @@ agent:
     mcp-allowed-hosts: "mcp.example.org,tools.example.org"
 ```
 
-不支持个人 STDIO / 服务器命令、内网地址、IP 段代理、URL 中的认证参数或任意请求头。创建及运行连接时均检查目标地址；SSE 消息端点必须保持同源。停用既有连接不依赖远端 DNS 正常。
+Personal STDIO / server commands, intranet addresses, IP range proxies, authentication parameters in URLs, or arbitrary request headers are not supported. Target addresses are checked both when creating and running connections; SSE message endpoints must remain same-origin. Disabling an existing connection does not depend on remote DNS functioning.
 
-白名单应由管理员控制并只包含可信域名；应用 DNS 校验不等于网络层出站隔离。部署环境仍应使用出站网络策略限制内网/云元数据访问。公共预置连接由管理员维护，可以使用原先的内网或 STDIO 配置。
+The whitelist should be controlled by administrators and contain only trusted domains; application-level DNS validation does not equal network-layer egress isolation. The deployment environment should still use egress network policies to restrict intranet/cloud metadata access. Public preset connections are maintained by administrators and may use existing intranet or STDIO configurations.
 
-每人最多保留 30 个未归档 Agent、添加 20 个个人 MCP；每个 Agent 最多选择 10 个 MCP。生成草稿每人 10 分钟最多 10 次，模型请求连接超时 10 秒、读取超时 90 秒且不自动重试。公共工具会增加每用户的会话或 STDIO 进程；v2 引入全局与单用户连接容量限制、活跃租约保护和空闲回收，后续调用按需重建。大量用户并发前仍需针对实际 MCP 服务进行压测，离线容量测试不代表生产吞吐。
+Each user may keep at most 30 unarchived Agents and add 20 personal MCPs; each Agent may select at most 10 MCPs. Draft generation is limited to 10 times per user every 10 minutes, with a 10-second model request connect timeout, 90-second read timeout, and no automatic retries. Public tools increase per-user sessions or STDIO processes; v2 introduces global and per-user connection capacity limits, active lease protection, and idle reclamation, rebuilding on demand for subsequent calls. Load testing against actual MCP services is still required before high user concurrency; offline capacity tests do not represent production throughput.
 
-## 观测口径
+## Observability Scope
 
-- LLM：查询 ES 时强制按认证用户过滤；管理员选择全站后才移除此过滤。没有用户归属的系统历史日志仅全站可见。
-- MCP：按用户和 MCP ID 记录调用、错误与延迟；健康检查仅探测被授权连接。页面展示当前进程启动以来的统计，重启后归零，不把累计值标成“最近 24 小时”。
-- 网站统计：保留既有 GoAccess 日志采集和注册时间统计逻辑，仅移动页面与权限。
+- LLM: Queries to ES enforce filtering by the authenticated user; this filter is removed only when an administrator selects the site-wide view. Historical system logs without user ownership are visible only in the site-wide view.
+- MCP: Calls, errors, and latency are recorded by user and MCP ID; health checks probe only authorized connections. The page displays statistics since the current process started and resets after a restart, never labeling cumulative values as "Last 24 Hours".
+- Website stats: Existing GoAccess log collection and registration-time statistics logic are preserved; only the page and permissions were moved.
 
-## 本地与生产迁移顺序
+## Local and Production Migration Order
 
-1. 停止旧应用，备份当前 MySQL。检查目标库已执行哪些迁移，确认已有 V061 结构，并核实 `username=admin AND role=ADMIN AND status=1` 账户的 `user_id` 是旧配置应归属的管理员。V062 会统一设置七张配置表的现有记录所有者，不要在未确认归属时执行或启动新版本。
-2. 仅对尚未执行 V062 的目标 MySQL 数据库**执行一次** V062。V062/V063 均包含非幂等 DDL，不具备整体事务回滚能力；字段或索引已存在、部分失败时，应核对结构与数据后逐项处理，不能直接重跑整文件。
-3. 核对所有待公开的管理员原始 Agent，以及 V063 中 11 个 MCP ID 在目标库对应的实际服务与共享范围，再对尚未执行 V063 的库执行一次 V063。它会公开符合条件的管理员原始 Agent 和指定 MCP，并开放公共 Agent 所用模型。迁移完成后使用新 JAR 和匹配静态资源启动；先验证管理员原有 Agent，再用两个测试账户验证公共 Agent、创建/更新、工具与观测隔离。
-4. 新用户登录后即可选择公共 Agent，也可以创建自己的 Agent；不会直接调用管理员的原始 Agent ID。个人 MCP 需先配置可信域名，公共 MCP 不需要用户配置密钥或白名单。
-5. 检查平台公开模型目录与预期一致。V062 先开放三条指定公共 Agent 所用模型，V063 扩展到全部符合条件的公共 Agent 所用模型。更换模型提供策略时通过管理员模型配置或审核后的数据库变更管理。已完整执行 V062/V063 的数据库无需重复迁移，也没有本次专用的 PostgreSQL 迁移。
+1. Stop the old application and back up the current MySQL database. Check which migrations have already run on the target database, confirm the V061 structure exists, and verify that the `user_id` of the `username=admin AND role=ADMIN AND status=1` account is the administrator to whom legacy configurations should belong. V062 uniformly sets the owner of existing records across seven configuration tables; do not run it or start the new version before confirming ownership.
+2. Execute V062 **once** only on target MySQL databases that have not yet run V062. Both V062 and V063 contain non-idempotent DDL and lack whole-script transaction rollback; if columns or indexes already exist or partial failure occurs, verify schema and data and handle item by item rather than re-running the entire file directly.
+3. Verify all admin original Agents to be published and the actual services and sharing scope corresponding to the 11 MCP IDs in V063 on the target database, then execute V063 once on databases that have not yet run V063. It makes qualifying admin original Agents and designated MCPs public and opens the models used by public Agents. After migration completes, start with the new JAR and matching static assets; verify the administrator's original Agents first, then use two test accounts to verify public Agents, creation/updating, tools, and observability isolation.
+4. After logging in, new users can select public Agents or create their own Agents; they will not directly call the administrator's original Agent IDs. Personal MCPs require trusted domains to be configured first, whereas public MCPs do not require users to configure keys or whitelists.
+5. Verify that the platform public model catalog matches expectations. V062 first opens the models used by the three designated public Agents, and V063 expands this to the models used by all qualifying public Agents. Changes to model provision policies are managed via admin model configuration or reviewed database changes. Databases that have already fully executed V062/V063 do not need duplicate migrations, and there is no dedicated PostgreSQL migration for this release.
 
-迁移与 CRUD 的自动验证在独立本地测试库完成，不替代目标环境验收。原 JAR 不能在多用户已开放的状态下直接回滚使用：旧版本缺少这些归属校验。回滚应暂停对外访问并恢复成对的数据库备份和应用版本。
+Automated verification of migrations and CRUD is performed on an isolated local test database and does not replace target-environment acceptance. The old JAR cannot be rolled back directly while multi-user access is open: old versions lack these ownership checks. Rollback should pause external access and restore paired database backups and application versions.
 
-### V062 后的启动与初始化排查
+### Startup and Initialization Troubleshooting After V062
 
-若启动时出现 `org.postgresql.util.PSQLException: relation "ai_client_model" does not exist`，是 MySQL 业务查询使用了 PostgreSQL 连接，不应在 PostgreSQL 补建此表。`DataSourceConfig` 显式提供默认的 `mysqlJdbcTemplate`（别名 `jdbcTemplate`），业务查询指定该模板；向量查询继续指定 `pgVectorJdbcTemplate`。更新代码并重新编译后重启应用。
+If `org.postgresql.util.PSQLException: relation "ai_client_model" does not exist` occurs at startup, a MySQL business query used the PostgreSQL connection; do not create this table in PostgreSQL. `DataSourceConfig` explicitly provides the default `mysqlJdbcTemplate` (aliased as `jdbcTemplate`), and business queries specify this template; vector queries continue to specify `pgVectorJdbcTemplate`. Update the code, recompile, and restart the application.
 
-若 V062 的字段已存在，但旧配置的 `owner_user_id` 仍为 `__legacy_unowned__`、三个公共 Agent 的 `is_public` 仍为 0，说明数据初始化尚未生效。停止应用、备份 MySQL，在目标库的同一连接中完整执行 `docs/dev-ops/repair-v062-workspace-data.sql`。它只补数据、不重复建字段，并保留已明确归属的个人配置；没有启用的 `admin` 管理员账户时不改数据。检查脚本末尾输出的归属、公开标记及可用模型数量后再启动。不要重复执行整份 V062 的 DDL。
+If V062 columns already exist, but `owner_user_id` of old configurations is still `__legacy_unowned__` and `is_public` of the three public Agents is still 0, data initialization has not taken effect. Stop the application, back up MySQL, and execute `docs/dev-ops/repair-v062-workspace-data.sql` in full within a single connection on the target database. It only backfills data without recreating columns and preserves personal configurations that already have explicit owners; if there is no enabled `admin` administrator account, it makes no data changes. Check the ownership, public flags, and available model count printed at the end of the script before starting. Do not re-run the entire V062 DDL.
 
-## 验证方式
+## Verification Methods
 
-Java 测试涵盖认证/CSRF、跨用户 Agent/MCP 访问、重复工具名、撤销后的缓存、观测过滤、草稿输入白名单和 RAG 用户过滤。真实 MySQL 测试 `WorkspaceServiceIntegrationTest` 仅接受本机 `tagent_workspace_isolation_test` 库，以合成数据验证事务、乐观锁、公共副本、令牌不回显和平台源撤销。
+Java tests cover authentication/CSRF, cross-user Agent/MCP access, duplicate tool names, post-revocation caches, observability filtering, draft input whitelists, and RAG user filtering. The real MySQL test `WorkspaceServiceIntegrationTest` accepts only the local `tagent_workspace_isolation_test` database and uses synthetic data to verify transactions, optimistic locking, public copies, non-echoed tokens, and platform source revocation.
 
-`ai-agent-station-study-app/src/test/frontend/workspace-ui.integration.cjs` 在真实 Chromium 中运行页面、使用确定性 API 数据，覆盖创建/更新、冲突保留输入、MCP 令牌保留/替换/清除、草稿审核、观测权限和手机布局。它不替代后端授权测试。
+`ai-agent-station-study-app/src/test/frontend/workspace-ui.integration.cjs` runs the page in real Chromium using deterministic API data, covering create/update, preserving input on conflict, MCP token retain/replace/clear, draft review, observability permissions, and mobile layout. It does not replace backend authorization tests.
 
-这些验证不调用真实收费模型或远端 MCP，也不等于生产并发压测；上线前仍需在测试账户完成一次真实 Fixed / Auto / Flow、MCP 和生成草稿联调。
+These verifications do not call real paid models or remote MCPs, nor do they equate to production concurrency load testing; before go-live, an end-to-end integration test with real Fixed / Auto / Flow, MCP, and draft generation must still be completed on a test account.
 
-本地验证记录（2026-10-08）：25 个针对性测试类合计 131 项通过，无跳过；包含 11 项真实 MySQL 工作区事务测试。完整 V062 在独立空白基线库执行成功；Chromium 浏览器流程检查通过；Maven reactor 打包成功，产物位于 `ai-agent-station-study-app/target/ai-agent-station-study-app.jar`。
+Local verification record (2026-10-08): 25 targeted test classes totaling 131 tests passed, 0 skipped; includes 11 real MySQL workspace transaction tests. Full V062 executed successfully on a separate blank baseline database; Chromium browser flow checks passed; Maven reactor packaging succeeded, with the artifact at `ai-agent-station-study-app/target/ai-agent-station-study-app.jar`.
 
-节点编辑器验证（同日后续）：27 个测试类合计 140 项通过，无跳过，包含 12 项真实 MySQL 测试。新增覆盖逐节点持久化与版本更新、角色顺序校验、工具选择、同名跨连接拒绝、动态能力上限、草稿逐节点输出。Chromium 使用模拟 API 验证模式切换、独立 Prompt/模型/Advisor、MCP 发现与凭据清除、重开恢复、顺序节点增删排序、草稿预览/应用、版本冲突和 320–1440px 布局。节点编辑器本身复用 V062 结构；部署当前完整版本仍须确认 V062/V063 均已完成。更新后重启应用，从首页“我的 Agent”进入 `/user-agents.html`。
+Node editor verification (later the same day): 27 test classes totaling 140 tests passed, 0 skipped, including 12 real MySQL tests. Newly added coverage includes per-node persistence and version updates, role order validation, tool selection, same-name cross-connection rejection, dynamic capability ceilings, and per-node draft output. Chromium used mock APIs to verify mode switching, independent Prompt/model/Advisor, MCP discovery and credential clearing, reopen restoration, sequential node add/remove/reorder, draft preview/apply, version conflicts, and 320–1440px layouts. The node editor itself reuses the V062 schema; deploying the complete current version still requires confirming both V062 and V063 are completed. After updating, restart the application and enter `/user-agents.html` from "My Agents" on the home page.
 
-同日数据源修复验证：8 个相关测试类共 54 项通过，无跳过。新增 `DataSourceRoutingTest` 使用实际双数据库配置验证 7 个业务组件、向量组件、MyBatis 与事务管理器的连接归属；另包含 11 项真实 MySQL 工作区事务测试。修复后的 Maven 打包成功。补数据脚本在独立合成库验证了旧资源回填、公共模型授权、重复执行与管理员缺失/禁用时不改数据，未在业务库执行。
+Same-day data source fix verification: 8 related test classes totaling 54 tests passed, 0 skipped. Added `DataSourceRoutingTest` using actual dual-database configuration to verify connection ownership for 7 business components, vector components, MyBatis, and transaction managers; also included 11 real MySQL workspace transaction tests. Maven packaging succeeded after the fix. The data-repair script was verified on an isolated synthetic database for legacy resource backfill, public model authorization, repeated execution, and no data modification when admin is missing/disabled; it was not executed on business databases.
 
-## 管理员旧配置入口的兼容
+## Compatibility with Legacy Admin Configuration Entry Points
 
-旧管理员 CRUD 和画布创建配置时，同样使用当前已认证管理员作为所有者，忽略请求中伪造的 owner / 审计人。画布拒绝引用其他账户的 Client / Model / Prompt / Advisor / MCP。模型管理 API 增加 `platformEnabled`：新建默认 0，只有显式置为 1 才出现在普通用户的平台模型目录。
+Legacy admin CRUD and canvas configuration creation also use the currently authenticated administrator as owner, ignoring forged `owner` / auditor values in requests. The canvas rejects references to another account's Client / Model / Prompt / Advisor / MCP. The model management API adds `platformEnabled`: default 0 on creation, appearing in regular users' platform model catalog only when explicitly set to 1.
 
-旧管理员编辑/删除接口仍是维护入口，变更其配置前应先暂停相关运行；个人工作区才具有上述运行/编辑互斥保护。修改平台密钥或 API 地址后需重启应用重建辅助模型池。停用模型或 API 则会在后续模型池调用时重新检查，无须等待旧缓存过期。
+Legacy admin edit/delete endpoints remain maintenance entry points, and related runs should be paused before modifying their configurations; only the personal workspace has the run/edit mutual-exclusion protection described above. After modifying platform keys or API URLs, restart the application to rebuild the auxiliary model pool. Disabling a model or API will be rechecked on subsequent model pool calls without waiting for old caches to expire.
 
-## 公共工具目录与检索修复（V063）
+## Public Tool Catalog and Retrieval Fixes (V063)
 
-V063 指定 11 个通用连接 ID：`5005`、`5006`、`9003`、`9004`、`9005`、`9007`、`9009`、`9012`、`9013`、`9016`、`9017`，仅公开其中归属管理员、已启用且不是副本的连接。本地对应高德地图、百度搜索、天气、食谱、营养查询、计算器、arXiv、翻译、语法检查、12306、千帆联网搜索；其他环境执行前应核实 ID 与服务的对应关系。文件、Git/GitHub、运维、公众号、日历/待办、Strava、文档转换等保持私有。设置源 MCP 的 `is_public=0` 可撤回共享；其副本无法继续发现或调用。设置源 Agent 的 `is_public=0` 可下架该 Agent。
+V063 specifies 11 general connection IDs: `5005`, `5006`, `9003`, `9004`, `9005`, `9007`, `9009`, `9012`, `9013`, `9016`, `9017`, publishing only those among them that belong to admin, are enabled, and are not copies. Locally these correspond to Amap (Gaode Maps), Baidu Search, Weather, Recipes, Nutrition Lookup, Calculator, arXiv, Translation, Grammar Check, 12306 (China Railway), and Qianfan Web Search; in other environments, verify the mapping between IDs and services before execution. File, Git/GitHub, Ops, WeChat Official Account, Calendar/To-Do, Strava, and Document Conversion remain private. Setting `is_public=0` on the source MCP revokes sharing; its copies can no longer be discovered or called. Setting `is_public=0` on the source Agent unpublishes that Agent.
 
-公共目录的向量依然以源 MCP ID 存储，检索时只查询当前用户获授权的源目录，再映射为本人的连接 ID 进行实际调用，避免用户副本 ID 没有向量而检索为空。向量缺失或不可用时，可在获授权的工具目录内按名称/描述匹配；不会扩大到私人目录。没有可匹配条目或服务连接失败仍会返回不可用，不编造调用结果。Flow 工具分析阶段按执行器权限发现工具，自身仍不能执行业务工具。
+Vectors for the public catalog are still stored under the source MCP ID; during retrieval, only the source catalog authorized for the current user is queried, and then mapped to the user's own connection ID for actual invocation, avoiding empty retrieval when user copy IDs lack vectors. When vectors are missing or unavailable, matching can be done by name/description within the authorized tool catalog without expanding into private catalogs. When there are no matching entries or service connection fails, unavailable is still returned without fabricating call results. Flow's tool analysis phase discovers tools according to executor permissions and still cannot execute business tools itself.
 
-个人节点的公共工具池在保存时记录当时已分配的公开连接，增加新公共连接后可重新保存以纳入；停用与撤销实时按数据库校验。v2 运行时读取仍公开且启用的源连接配置，同时保留每个用户自己的连接身份；平台地址或凭据变更会使相关连接与装配缓存失效。已发出的外部请求不自动重放，后续获取连接时再核对最新配置。
+A personal node's public tool pool records the public connections already allocated at save time; after new public connections are added, re-saving can include them; disabling and revocation are checked in real time against the database. In v2, the runtime reads source connection configurations that are still public and enabled while retaining each user's own connection identity; changes to platform URLs or credentials invalidate related connection and assembly caches. External requests already sent are not automatically replayed, and the latest configuration is verified when acquiring connections subsequently.
 
-本次验证：52 项测试通过（包含 16 项真实 MySQL 隔离库测试）；浏览器覆盖平台连接无白名单使用、发现失败后重试、节点工具选择与公共池开关、撤销状态、凭据隐藏和 320–1440px 布局。JAR 打包成功。外部 11 个 MCP 服务未逐一做实时连通性验证。
+Verification for this release: 52 tests passed (including 16 real MySQL isolation database tests); browser coverage included using platform connections without whitelist, retrying after discovery failure, node tool selection and public pool toggle, revoked state, credential hiding, and 320–1440px layouts. JAR packaging succeeded. Live connectivity of the 11 external MCP services was not verified one by one.
 
-## MCP 连接绑定与节点补充信息共享（2026-10-08）
+## MCP Connection Binding and Node Supplementary Information Sharing (2026-10-08)
 
-个人节点新增或转换后的绑定保存为 `{mcpId, allTools:true, toolNames:[], loadMode:"ON_DEMAND"}`。绑定授权整个 MCP，包括该服务未来新增的工具。装配时不连接这些 MCP，也不预先把其全部 schema 交给模型；`request_tool` 或执行器的动态能力解析根据当前任务需求加载相关工具。显式绑定优先，公共池补充，并保持每条需求和每次请求的数量上限。新的个人连接没有持久化工具目录时，会在首次运行需求解析时读取工具清单并按名称/描述匹配，用户无需先手动发现。界面的“查看工具”只用于诊断。
+Newly added or converted bindings on personal nodes are saved as `{mcpId, allTools:true, toolNames:[], loadMode:"ON_DEMAND"}`. The binding authorizes the entire MCP, including tools added to that service in the future. At assembly time, these MCPs are not connected and their full schemas are not handed to the model upfront; `request_tool` or the executor's dynamic capability resolution loads relevant tools based on current task requirements. Explicit bindings take priority, supplemented by the public pool, while maintaining limits per requirement and per request. When a new personal connection lacks a persisted tool catalog, it reads the tool manifest and matches by name/description during the first runtime requirement resolution, so users do not need to manually discover tools first. "View Tools" in the UI is for diagnostics only.
 
-底层 `model -> tool_mcp` 关系仍保留，用于权限、删除保护、运行锁和配置失效。已有逐工具限制不自动扩大；编辑器提供明确的“改为按连接绑定”操作。已有整连接绑定在重新保存后转为按需加载。已执行 V062/V063 的数据库不需要新增 SQL。
+The underlying `model -> tool_mcp` relationship is still preserved for permissions, deletion protection, run locks, and configuration invalidation. Existing per-tool restrictions are not expanded automatically; the editor provides an explicit "Switch to Connection-Level Binding" action. Existing whole-connection bindings transition to on-demand loading after re-saving. Databases that have already executed V062/V063 do not need additional SQL.
 
-对话选择器默认展示 Agent 名称；同名条目用模式和序号区分。MCP 观测按当前可见连接批量读取名称，内部 ID 位于可展开详情，搜索支持名称和 ID。健康列表仅包括当前进程已建立的连接，所以刚绑定、尚未使用的 MCP 暂时没有运行快照；工具统计在实际调用后产生。
+The chat selector displays Agent names by default; same-named entries are distinguished by mode and sequence number. MCP observability batch-reads names for currently visible connections, placing internal IDs in expandable details and supporting search by both name and ID. The health list includes only connections established in the current process, so newly bound, unused MCPs temporarily have no runtime snapshot; tool statistics are generated after actual calls.
 
-`ask_user` 的已提交回答连同问题、所属节点和用户身份保存到现有运行事件及快照。`RunUserInputAdvisor` 在 Fixed / Auto / Flow 后续节点的模型请求中加入同一用户、同一次任务的补充，提示复用已有答案，只追问缺失或冲突信息。不把回答升为系统指令，不改变工具权限。超时、空答案不参与共享；同一运行恢复可以读取快照，另一用户或新任务不能继承。已经开始的并行模型请求无法追溯接收稍后才提交的回答，之后启动的请求会读取最新补充。
+Submitted answers from `ask_user`, along with the question, owning node, and user identity, are saved to existing run events and snapshots. `RunUserInputAdvisor` adds supplements from the same user and same task to model requests in subsequent Fixed / Auto / Flow nodes, prompting reuse of existing answers and asking follow-ups only for missing or conflicting information. Answers are not elevated to system instructions and do not alter tool permissions. Timed-out or empty answers are not shared; resuming the same run can read the snapshot, whereas another user or a new task cannot inherit them. Parallel model requests that have already started cannot retroactively receive answers submitted later; requests started afterward will read the latest supplements.
 
-本轮验证：77 项针对性测试通过，0 失败、0 跳过，包含 17 项真实 MySQL 隔离库测试；共享答案覆盖实际 ChatClient 同步/流式入口、快照恢复、并发回答和迟到回答隔离。浏览器 fixture 覆盖连接绑定与转换、名称展示、HTML 转义、320–1440px 布局。Maven 打包成功；未连接真实收费模型做端到端效果测试，未更新服务器。重启本地应用并强制刷新页面后验证新任务；旧逐工具绑定需要明确转换并保存。
+Verification for this round: 77 targeted tests passed, 0 failed, 0 skipped, including 17 real MySQL isolation database tests; answer sharing covered real `ChatClient` sync/streaming entry points, snapshot restoration, concurrent answers, and late-answer isolation. Browser fixtures covered connection binding and conversion, name display, HTML escaping, and 320–1440px layouts. Maven packaging succeeded; end-to-end effectiveness testing against real paid models was not run, and the server was not updated. Restart the local application and hard-refresh the page before verifying new tasks; legacy per-tool bindings must be explicitly converted and saved.
 
-### Flow 能力目录与确认计划后的事件回放
+### Flow Capability Catalog and Post-Confirmation Event Replay
 
-Flow 的分析、规划节点从执行器读取 MCP 授权；编辑器展示只读继承列表和公共池设置，可跳转到执行器修改。运行时的完整绑定目录与已加载回调分开：分析开始时，即使没有能力需求或尚未加载任何回调，也可读取已授权 MCP 的工具名称、描述、参数摘要。优先读取已保存的目录；新连接尚无目录时只做 `tools/list` 发现，不执行业务工具。保存目录不能证明服务当前连通；读取失败标为“能力未知”，不推断“没有能力”。目录有数量/长度限制并明确报告省略，避免把工具加载数量上限误当成所有可用能力的范围。
+Flow's analysis and planning nodes read MCP authorizations from the executor; the editor displays a read-only inherited list and public pool settings, with a link to jump to the executor for edits. The full runtime binding catalog is separate from loaded callbacks: when analysis starts, even if there are no capability requirements or no callbacks loaded yet, the tool names, descriptions, and parameter summaries of authorized MCPs can be read. Saved catalogs are read first; when a new connection has no catalog yet, only `tools/list` discovery is performed without executing business tools. A saved catalog does not prove the service is currently reachable; read failures are marked as "capability unknown" rather than inferring "no capabilities". Catalogs have count/length limits and explicitly report truncation so the tool-loading count cap is not mistaken for the full scope of available capabilities.
 
-规划和子任务执行也能读取该目录。v2 的分析/规划阶段只阅读能力目录并使用允许的澄清能力，不提供 `request_tool` 或业务工具调用；进入执行阶段后，才通过 `request_tool` 按需加载具体工具。精确工具名优先匹配授权目录，不用低相关工具凑数量。`request_tool` 给模型的回复附带有长度限制的能力与参数摘要；目录可见不等于工具已经装配，也不会把整个目录变成当前模型可执行的 tools schema。
+Planning and subtask execution can also read this catalog. In v2, the analysis/planning phase only reads the capability catalog and uses allowed clarification capabilities, without providing `request_tool` or business tool calls; only after entering the execution phase are concrete tools loaded on demand via `request_tool`. Exact tool names match the authorized catalog with priority rather than padding counts with low-relevance tools. Replies from `request_tool` to the model attach length-bounded capability and parameter summaries; catalog visibility does not mean tools are assembled, nor does it turn the entire catalog into an executable tools schema for the current model.
 
-确认计划接口会重放已有运行事件。前端现在按账户、会话、运行和事件 ID 去重；待确认计划的本地保存/恢复同时保存去重记录。计划卡原位更新；并行同名工具按 `callId` 匹配开始/结束。新的同名工具调用具有不同事件 ID，仍正常显示。兼容没有事件 ID 的历史流时不按文本去重，以免误删真实调用。
+The plan confirmation endpoint replays existing run events. The frontend now deduplicates by account, session, run, and event ID; local save/restore for pending plans also preserves deduplication records. Plan cards update in place; parallel same-named tools match start/end by `callId`. New calls to a same-named tool have different event IDs and still display normally. Compatibility for legacy streams without event IDs does not deduplicate by text, preventing accidental removal of real calls.
 
-本轮验证：66 项针对性后端测试通过，0 失败、0 跳过；浏览器 fixture 覆盖确认计划后的完整重放、并行同名工具、快照与实时流重叠、刷新恢复及账户/会话/运行隔离，并验证 Flow 只读继承列表和观测名称。Maven 打包成功，已核对 JAR 包含最新前端资源及 Flow 提示词。未调用真实收费模型做端到端效果测试，未改动现有 Agent 配置或服务器。重启本地应用并强制刷新后，以新任务验证；既有历史 HTML 中已经保存的重复卡片不做数据迁移。
+Verification for this round: 66 targeted backend tests passed, 0 failed, 0 skipped; browser fixtures covered full replay after plan confirmation, parallel same-named tools, snapshot and live stream overlap, refresh recovery, and account/session/run isolation, as well as verifying Flow's read-only inherited list and observability names. Maven packaging succeeded, and the JAR was verified to contain the latest frontend assets and Flow prompts. End-to-end effectiveness testing against real paid models was not run, and existing Agent configurations or servers were not modified. After restarting the local application and hard-refreshing, verify with new tasks; duplicate cards already saved in existing historical HTML are not migrated.
 
-### 动态工具误失效与流式执行超时修复（2026-10-08 晚）
+### Dynamic Tool False Invalidation and Streaming Execution Timeout Fixes (2026-10-08 Evening)
 
-生产日志确认了两条不同故障链：`AIsearch` 被提示词包装后，反射读取非公开 `ToolDefinition` 实现失败，导致租约保存了空 schema 的哈希；下一节点读取原始定义后误报 `INVALIDATED`。此外，Flow 第四个子任务发生三次无活动超时，流程标记失败后仍有后续工具调用。调用工具的总耗时远小于等待模型的时间，不能把这次延迟简单归因于高德接口慢。
+Production logs confirmed two distinct failure chains: after `AIsearch` was wrapped by prompt logic, reflective reading of the non-public `ToolDefinition` implementation failed, causing the lease to store a hash of an empty schema; after the next node read the raw definition, it falsely reported `INVALIDATED`. Additionally, the fourth subtask of Flow experienced three inactivity timeouts, and subsequent tool calls still occurred after the workflow was marked failed. Total tool call duration was far shorter than time spent waiting on the model, so this latency cannot simply be attributed to slow Amap APIs.
 
-修复后直接通过 `ToolDefinition` 接口读取 schema，工具目录与租约使用一致指纹；真实 schema 变更、权限撤销、连接不可用的检查继续生效。每次流式尝试拥有独立的活动与取消状态，经 Reactor Context、Micrometer 与 ToolContext 传递；原始正文、推理和工具调用帧都会续期。取消关闭内部模型 HTTP 流，并在每次工具调用、重试及连接锁等待前检查状态。已经发往外部系统的业务请求不能撤回，但结束后的尝试不能启动下一次调用。`ask_user` 和人工审批继续按各自有限等待时间处理。
+After the fix, schemas are read directly via the `ToolDefinition` interface so the tool catalog and leases use a consistent fingerprint; checks for real schema changes, permission revocation, and connection unavailability remain in effect. Each streaming attempt has an independent activity and cancellation state propagated through Reactor Context, Micrometer, and `ToolContext`; raw body, reasoning, and tool call frames all renew activity. Cancellation closes the internal model HTTP stream and checks status before every tool call, retry, and connection lock wait. Business requests already sent to external systems cannot be recalled, but terminated attempts cannot initiate subsequent calls. `ask_user` and human approval continue to be handled within their respective bounded wait times.
 
-只有尚未输出且未开始工具调用的瞬时连接错误允许重试整个请求。失败后的部分正文或空响应不再作为成功步骤交给下游，保留原始异常原因；`BizException` 正确提供消息，Fixed 失败卡片显式传递失败状态。主动“立即回答”与“引导重做”的截断流程仍保留。
+Only transient connection errors where no output has been emitted and no tool calls have started are allowed to retry the entire request. Partial body text or empty responses after failure are no longer passed downstream as successful steps, preserving the original exception cause; `BizException` properly supplies its message, and Fixed failure cards explicitly propagate the failed status. Active truncation flows for "Answer Now" and "Steer & Redo" remain intact.
 
-大型、可识别的高德路线成功响应会生成不超过 6,000 字符的有效 JSON 摘要，保留距离、时长、费用、换乘站及关键指令，并标明省略项。业务错误、小结果及其他工具保持原样。完整原始路线交给现有工具证据存储，模型使用摘要；不新增表。个人地图工具增加真实 `poiId` 前置提示，不编造缺失的 POI ID。
+Large, recognizable Amap route success responses generate a valid JSON summary of at most 6,000 characters, preserving distance, duration, cost, transfer stations, and key instructions while indicating omitted items. Business errors, small results, and other tools remain unchanged. The full raw route is passed to existing tool evidence storage while the model uses the summary; no new tables are added. Personal map tools add a precondition prompt for real `poiId` values so missing POI IDs are not fabricated.
 
-本轮离线验证：27 个测试类共 142 项通过，0 失败、0 跳过。包括真实 Spring AI 工具管理器串行批次取消、异步原始 SSE 活动、取消后的 HTTP 与工具拦截、同会话不同运行的推理隔离、Flow/Auto/Fixed 失败传播、schema 包装与真实变化、路线原文证据保存，以及工作区权限和共享回答回归。未调用真实收费模型或远端业务工具，因此未承诺生产响应时长。更新 JAR 后以新任务验证旅行规划；旧失败运行不会自动恢复。
+Offline verification for this round: 27 test classes totaling 142 tests passed, 0 failed, 0 skipped. This covered real Spring AI tool manager serial batch cancellation, async raw SSE activity, post-cancellation HTTP and tool interception, reasoning isolation across different runs in the same session, Flow/Auto/Fixed failure propagation, schema wrapping vs. real changes, raw route evidence saving, as well as workspace permissions and shared-answer regressions. Real paid models or remote business tools were not called, so production response times are not promised. After updating the JAR, verify travel planning with a new task; old failed runs will not recover automatically.
 
-上述 2026-10-08 修复本身不新增迁移；升级 v2.0.0 仍须按 [v2 升级指南](V2_UPGRADE.md) 确认 V064–V069、加密主密钥和服务器配置。部署前备份当前数据、镜像及配置，保留服务器 `.env`、Compose、云配置及 IK 镜像；不要把历史修复的部署说明当作 v2 的完整升级步骤。
+The 2026-10-08 fixes above do not themselves add new migrations; upgrading to v2.0.0 still requires verifying V064–V069, the encryption master key, and server configuration per the [v2 Upgrade Guide](V2_UPGRADE.md). Before deploying, back up current data, images, and configuration, and preserve the server's `.env`, Compose, cloud config, and IK image; do not treat deployment notes for historical fixes as the complete upgrade procedure for v2.

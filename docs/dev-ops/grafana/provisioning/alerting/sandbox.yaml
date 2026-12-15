@@ -7,7 +7,7 @@ groups:
     interval: 1m
     rules:
       - uid: sandbox-runner-down
-        title: 沙箱服务不可达
+        title: Sandbox Service Unreachable
         condition: C
         data:
           - refId: A
@@ -24,9 +24,9 @@ groups:
         for: 5m
         noDataState: Alerting
         execErrState: Error
-        annotations: {summary: "sandbox-runner 已 5 分钟无法抓取指标，Agent 的 run_python 会失败"}
+        annotations: {summary: "sandbox-runner has failed metric scrapes for 5 minutes; Agent run_python calls will fail"}
       - uid: sandbox-queue-wait
-        title: 沙箱排队过久
+        title: Sandbox Queue Wait Too Long
         condition: C
         data:
           - refId: A
@@ -43,9 +43,9 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        annotations: {summary: "最近 10 分钟 95% 的沙箱任务排队超过 30 秒，考虑增加 SANDBOX_WORKERS 或排查长任务"}
+        annotations: {summary: "95% of sandbox tasks queued over 30s in the last 10 minutes; consider increasing SANDBOX_WORKERS or investigating long-running tasks"}
       - uid: sandbox-busy
-        title: 沙箱繁忙拒绝
+        title: Sandbox Busy Rejections
         condition: C
         data:
           - refId: A
@@ -62,9 +62,9 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        annotations: {summary: "有沙箱任务排队 60 秒仍未开始，被以「沙箱繁忙」拒绝"}
+        annotations: {summary: "A sandbox task queued for 60s without starting and was rejected with 'Sandbox Busy'"}
       - uid: sandbox-killed
-        title: 沙箱超时或内存超限偏多
+        title: High Sandbox Timeout or OOM Rate
         condition: C
         data:
           - refId: A
@@ -81,9 +81,9 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        annotations: {summary: "15 分钟内超过 5 次沙箱运行因超时或内存超限被终止"}
+        annotations: {summary: "More than 5 sandbox executions were terminated due to timeout or out-of-memory within 15 minutes"}
       - uid: sandbox-disk-limit
-        title: 沙箱磁盘保护触发
+        title: Sandbox Disk Protection Triggered
         condition: C
         data:
           - refId: A
@@ -100,4 +100,4 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        annotations: {summary: "沙箱已因 Run 临时目录超限或磁盘剩余空间不足终止执行，请检查磁盘用量"}
+        annotations: {summary: "Sandbox terminated execution due to Run temp directory limit exceeded or insufficient free disk space; check disk usage"}

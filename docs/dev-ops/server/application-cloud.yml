@@ -94,12 +94,12 @@ agent:
   model-connections:
     allowed-hosts: ${PERSONAL_MODEL_ALLOWED_HOSTS:api.openai.com,api.deepseek.com,api.siliconflow.cn,api.xiaomimimo.com}
   run-budget:
-    # 按已用量准入、不预扣输出上限；预算用完后做完当前阶段再停并基于已完成结果作答，
-    # 超过预算 20% 才当场停止。每日平台额度同样处理，超出部分记到第二天（V075）。
+    # Admit based on used quota without pre-reserving output limit; when budget runs out, finish the current phase and answer based on completed results,
+    # stopping immediately only when overrun exceeds 20%. Daily platform quota follows the same rule, with overages carried over to the next day (V075).
     overrun-ratio: 0.2
   context:
-    # 请求没写输出上限时补的值；思考类模型的思考和正文共用它（8192 会截断长汇总步骤）。
-    # 也计入发请求前的额度预占，所以不设成服务商上限 131072。
+    # Fallback output limit when omitted in the request; reasoning models share it between thinking and response text (8192 truncates long summary steps).
+    # Also counted in pre-request quota reservation, so it is not set to the provider maximum of 131072.
     default-output-limit: 25600
   mcp:
     return-error-on-failure: true
@@ -144,24 +144,24 @@ agent:
       object-prefix: ${TAGENT_OSS_OBJECT_PREFIX:chat-images}
       signed-url-ttl-seconds: ${TAGENT_OSS_SIGNED_URL_TTL_SECONDS:1800}
       migrate-legacy-on-startup: ${TAGENT_OSS_MIGRATE_LEGACY_ON_STARTUP:false}
-  # 聊天附件（2026-10 第二批）：上传的文件与引用的产物。原文存 OSS（没配 OSS 时存本地数据目录），
-  # 解析出的文字是本地缓存，随时可以从原文重建。不设用户上限，只有下面的平台兜底清理。
+  # Chat attachments (2026-10 batch 2): uploaded files and referenced artifacts. Originals are stored in OSS (or local data directory if OSS is not configured),
+  # and extracted text is cached locally and can always be rebuilt from the originals. No per-user cap, only platform fallback cleanup below.
   attachments:
-    storage: ${TAGENT_ATTACHMENT_STORAGE:auto}   # auto（有 OSS 用 OSS）| oss | local
+    storage: ${TAGENT_ATTACHMENT_STORAGE:auto}   # auto (use OSS if configured) | oss | local
     local-dir: ${TAGENT_ATTACHMENT_DIR:./data/chat-files}
     cache-dir: ${TAGENT_ATTACHMENT_CACHE_DIR:./data/chat-files-cache}
-    max-file-bytes: 52428800       # 单个文件 50MB；每条消息最多 10 个
-    inline-chars: 8192             # 8KB 以内的文字直接放进上下文，其余用 read_attachment 读取
+    max-file-bytes: 52428800       # 50MB per file; max 10 files per message
+    inline-chars: 8192             # Text within 8KB is placed directly in context; the rest is read via read_attachment
     inline-total-chars: 32768
-    pending-ttl-hours: 24          # 上传后一直没发送的附件
+    pending-ttl-hours: 24          # Attachments uploaded but never sent
     cleanup:
-      max-total-bytes: ${TAGENT_ATTACHMENT_MAX_TOTAL_BYTES:10737418240}   # 总量超过后按最后使用时间清理；0 表示不清理
+      max-total-bytes: ${TAGENT_ATTACHMENT_MAX_TOTAL_BYTES:10737418240}   # Evict by last-used time once total exceeds this limit; 0 disables cleanup
       interval-ms: 3600000
     parse:
       threads: 2
       queue: 32
-  # 代码沙箱（2026-10 第三批）：独立的 sandbox-runner 服务为每次运行创建用完即删、不能联网的容器。
-  # 应用不接触 Docker，只通过内部地址和共享令牌调用 runner；runner 那边限制排队与运行时长、内存和输出大小。
+  # Code sandbox (2026-10 batch 3): standalone sandbox-runner service creates ephemeral, network-isolated containers per execution.
+  # The app never touches Docker and calls the runner only via internal address and shared token; the runner enforces queue, runtime, memory, and output limits.
   sandbox:
     enabled: ${TAGENT_SANDBOX_ENABLED:false}
     url: ${TAGENT_SANDBOX_URL:http://sandbox-runner:8000}
@@ -206,11 +206,11 @@ agent:
   idempotency:
     enabled: true
     ttl-seconds: 3600
-  # 第四批起改用运行轨迹（ai_run_trace）：ai_event_log 停写，旧数据保留到备份后删表（待确认）。
+  # From batch 4 onward, use execution traces (ai_run_trace): ai_event_log writes are stopped, and legacy data is kept until backed up and dropped (TBD).
   event-log:
     enabled: false
-  # 完整运行轨迹：每次模型请求（含失败）、工具调用及完整结果、关键运行事件。retention-days=0 表示长期保留；
-  # 设定天数后，有反馈、进入评测或被改进建议引用的运行仍会保留。
+  # Full execution trace: every model request (including failures), tool calls with full results, and key run events. retention-days=0 keeps indefinitely;
+  # after the configured days, runs with feedback, included in evaluations, or referenced by improvement suggestions are still retained.
   trace:
     enabled: ${TAGENT_TRACE_ENABLED:true}
     retention-days: ${TAGENT_TRACE_RETENTION_DAYS:0}
@@ -252,7 +252,7 @@ agent:
     enabled: true
   answer-now:
     finalize-tools: true
-    no-think-directive: '[立即作答模式] 用户已要求立即回答，请直接基于以上已有信息给出最终答案，不要再展开额外的思考或分析过程，简明扼要。'
+    no-think-directive: '[Immediate Answer Mode] The user has requested an immediate answer. Please provide the final answer directly based on the existing information above without further thinking or analysis. Keep it concise.'
   no-think:
     reasoning-effort: ''
     body-params: '{"thinking":{"type":"disabled"}}'

@@ -53,7 +53,7 @@
         LIMIT 1
     </select>
 
-    <!-- 覆盖式 update：summary 整段替换；显式 SET updated_at = NOW() 兼容老 schema 没 ON UPDATE 的场景 -->
+    <!-- Overwrite update: replaces the entire summary; explicitly SET updated_at = NOW() for compatibility with older schemas without ON UPDATE -->
     <update id="updateBySessionId">
         UPDATE ai_episodic_memory
         SET summary = #{summary}, updated_at = NOW()
@@ -66,7 +66,7 @@
         WHERE session_id = #{sessionId}
     </update>
 
-    <!-- 注意：跨会话注入按"最后使用时间"排序 → updated_at DESC，且 5 天内 -->
+    <!-- Note: cross-session injection is ordered by "last used time" -> updated_at DESC, and within 5 days -->
     <select id="findByUserIdRecent" resultMap="AiEpisodicMemoryMap">
         SELECT * FROM ai_episodic_memory
         WHERE user_id = #{userId}
@@ -75,7 +75,7 @@
         LIMIT #{limit}
     </select>
 
-    <!-- 用户最近 K 个会话（5 天内），但排除当前 sessionId（当前会话单独走 findBySessionId 注入） -->
+    <!-- User's most recent K sessions (within 5 days), excluding the current sessionId (current session is injected separately via findBySessionId) -->
     <select id="findByUserIdExcludeSessionRecent" resultMap="AiEpisodicMemoryMap">
         SELECT * FROM ai_episodic_memory
         WHERE user_id = #{userId}

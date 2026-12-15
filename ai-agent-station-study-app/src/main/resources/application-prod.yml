@@ -15,7 +15,7 @@ agent:
       signed-url-ttl-seconds: ${TAGENT_OSS_SIGNED_URL_TTL_SECONDS:1800}
       migrate-legacy-on-startup: ${TAGENT_OSS_MIGRATE_LEGACY_ON_STARTUP:false}
 
-# 线程池配置
+# Thread pool configuration
 thread:
   pool:
     executor:
@@ -26,7 +26,7 @@ thread:
         block-queue-size: 5000
         policy: AbortPolicy
 
-# 数据库配置
+# Database configuration
 #spring:
 #  datasource:
 #    username: root
@@ -35,12 +35,12 @@ thread:
 #    driver-class-name: com.mysql.cj.jdbc.Driver
 #  hikari:
 #    pool-name: Retail_HikariCP
-#    minimum-idle: 15 #最小空闲连接数量
-#    idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
-#    maximum-pool-size: 25 #连接池最大连接数，默认是10
-#    auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
-#    max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-#    connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
+#    minimum-idle: 15 # Minimum number of idle connections
+#    idle-timeout: 180000 # Max idle connection lifetime, default 600000 (10 minutes)
+#    maximum-pool-size: 25 # Maximum pool size, default 10
+#    auto-commit: true  # Controls default auto-commit behavior of connections returned from the pool, default: true
+#    max-lifetime: 1800000 # Max lifetime of a connection in the pool; 0 means infinite, default 1800000 (30 minutes)
+#    connection-timeout: 30000 # Database connection timeout, default 30 seconds (30000 ms)
 #    connection-test-query: SELECT 1
 #  type: com.zaxxer.hikari.HikariDataSource
 
@@ -48,7 +48,7 @@ thread:
 #  mapper-locations: classpath:/mybatis/mapper/*.xml
 #  config-location:  classpath:/mybatis/config/mybatis-config.xml
 
-# 日志
+# Logging
 logging:
   level:
     root: info

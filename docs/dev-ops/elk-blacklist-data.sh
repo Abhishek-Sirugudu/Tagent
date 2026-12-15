@@ -1,54 +1,54 @@
 #!/bin/bash
 
-# 模拟向Elasticsearch写入拼团项目黑名单限流数据的脚本
-# 使用方法: ./elk-blacklist-data.sh
+# Script to simulate writing group-buy project blacklist rate-limiting data to Elasticsearch
+# Usage: ./elk-blacklist-data.sh
 
-# Elasticsearch配置
+# Elasticsearch configuration
 ES_HOST="localhost:9200"
 INDEX_NAME="group-buy-market-log-$(date +%Y.%m.%d)"
 
-# 颜色输出
+# Color output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-echo -e "${GREEN}开始向Elasticsearch模拟写入拼团项目黑名单限流数据...${NC}"
-echo -e "${YELLOW}目标索引: ${INDEX_NAME}${NC}"
-echo -e "${YELLOW}ES地址: ${ES_HOST}${NC}"
+echo -e "${GREEN}Starting simulated write of group-buy project blacklist rate-limiting data to Elasticsearch...${NC}"
+echo -e "${YELLOW}Target index: ${INDEX_NAME}${NC}"
+echo -e "${YELLOW}ES host: ${ES_HOST}${NC}"
 
-# 检查Elasticsearch连接
-echo "检查Elasticsearch连接..."
+# Check Elasticsearch connection
+echo "Checking Elasticsearch connection..."
 if ! curl -s "http://${ES_HOST}/_cluster/health" > /dev/null; then
-    echo -e "${RED}错误: 无法连接到Elasticsearch (${ES_HOST})${NC}"
-    echo "请确保Elasticsearch服务正在运行"
+    echo -e "${RED}Error: Unable to connect to Elasticsearch (${ES_HOST})${NC}"
+    echo "Please ensure the Elasticsearch service is running"
     exit 1
 fi
-echo -e "${GREEN}Elasticsearch连接正常${NC}"
+echo -e "${GREEN}Elasticsearch connection is healthy${NC}"
 
-# 模拟用户数据
+# Mock user data
 USERS=("user001" "user002" "user003" "user004" "user005" "user006" "user007" "user008" "user009" "user010")
 IPS=("192.168.1.100" "192.168.1.101" "192.168.1.102" "10.0.0.50" "10.0.0.51" "172.16.0.100" "172.16.0.101" "203.0.113.10" "203.0.113.11" "198.51.100.20")
 USER_AGENTS=("Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X)" "Mozilla/5.0 (Android 10; Mobile)" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
 GROUP_BUY_PRODUCTS=("product_001" "product_002" "product_003" "product_004" "product_005")
-LIMIT_REASONS=("访问频率过高" "恶意刷单" "异常IP访问" "超过每日限制" "黑名单用户")
+LIMIT_REASONS=("Request rate too high" "Malicious order brushing" "Abnormal IP access" "Exceeded daily limit" "Blacklisted user")
 LIMIT_TYPES=("rate_limit" "frequency_limit" "ip_blacklist" "daily_limit" "user_blacklist")
 
-# 生成随机时间戳（最近24小时内）
+# Generate random timestamp (within the last 24 hours)
 generate_timestamp() {
     local now=$(date +%s)
-    local random_offset=$((RANDOM % 86400))  # 24小时内随机
+    local random_offset=$((RANDOM % 86400))  # Random within 24 hours
     local timestamp=$((now - random_offset))
     date -r $timestamp -Iseconds
 }
 
-# 生成随机日志级别
+# Generate random log level
 generate_log_level() {
     local levels=("ERROR" "WARN" "INFO")
     echo "${levels[$((RANDOM % ${#levels[@]}))]}"
 }
 
-# 生成模拟限流日志数据
+# Generate simulated rate-limit log data
 generate_log_data() {
     local user_id="${USERS[$((RANDOM % ${#USERS[@]}))]}"
     local ip="${IPS[$((RANDOM % ${#IPS[@]}))]}"
@@ -58,8 +58,8 @@ generate_log_data() {
     local limit_type="${LIMIT_TYPES[$((RANDOM % ${#LIMIT_TYPES[@]}))]}"
     local timestamp=$(generate_timestamp)
     local log_level=$(generate_log_level)
-    local request_count=$((RANDOM % 100 + 50))  # 50-149次请求
-    local limit_threshold=$((RANDOM % 50 + 20))  # 20-69的限制阈值
+    local request_count=$((RANDOM % 100 + 50))  # 50-149 requests
+    local limit_threshold=$((RANDOM % 50 + 20))  # Rate limit threshold of 20-69
     
     cat << EOF
 {
@@ -67,7 +67,7 @@ generate_log_data() {
   "level": "${log_level}",
   "logger": "com.tagent.security.RateLimitFilter",
   "thread": "http-nio-8080-exec-$((RANDOM % 10 + 1))",
-  "message": "用户访问拼团项目被限流 - 用户ID: ${user_id}, 产品: ${product}, 原因: ${limit_reason}, IP: ${ip}, 请求次数: ${request_count}, 限制阈值: ${limit_threshold}",
+  "message": "User access to group-buy project rate-limited - User ID: ${user_id}, Product: ${product}, Reason: ${limit_reason}, IP: ${ip}, Request count: ${request_count}, Limit threshold: ${limit_threshold}",
   "application": "group-buy-market",
   "environment": "production",
   "service": "group-buy-service",
@@ -86,40 +86,40 @@ generate_log_data() {
   "response_time": $((RANDOM % 100 + 10)),
   "session_id": "session_$(date +%s)_${RANDOM}",
   "trace_id": "trace_$(date +%s)_${RANDOM}",
-  "tags": ["限流", "黑名单", "拼团", "安全"]
+  "tags": ["rate-limit", "blacklist", "group-buy", "security"]
 }
 EOF
 }
 
-# 批量写入数据
-echo "开始生成并写入模拟数据..."
+# Batch write data
+echo "Starting to generate and write simulated data..."
 for i in {1..50}; do
-    echo -n "写入第 $i 条数据... "
+    echo -n "Writing record $i... "
     
-    # 生成日志数据
+    # Generate log data
     log_data=$(generate_log_data)
     
-    # 写入到Elasticsearch
+    # Write to Elasticsearch
     response=$(curl -s -X POST "http://${ES_HOST}/${INDEX_NAME}/_doc" \
         -H "Content-Type: application/json" \
         -d "$log_data")
     
-    # 检查写入结果
+    # Check write result
     if echo "$response" | grep -q '"result":"created"'; then
-        echo -e "${GREEN}成功${NC}"
+        echo -e "${GREEN}Success${NC}"
     else
-        echo -e "${RED}失败${NC}"
-        echo "响应: $response"
+        echo -e "${RED}Failed${NC}"
+        echo "Response: $response"
     fi
     
-    # 随机延迟，模拟真实场景
+    # Random delay to simulate a real-world scenario
     sleep 0.$((RANDOM % 5 + 1))
 done
 
-echo -e "${GREEN}数据写入完成！${NC}"
-echo "查看索引信息:"
+echo -e "${GREEN}Data write completed!${NC}"
+echo "Index information:"
 curl -s "http://${ES_HOST}/${INDEX_NAME}/_count" | jq .
 
-echo -e "${YELLOW}可以使用以下命令查看写入的数据:${NC}"
+echo -e "${YELLOW}You can use the following command to inspect the written data:${NC}"
 echo "curl -X GET \"http://${ES_HOST}/${INDEX_NAME}/_search?pretty&size=5\""
-echo -e "${YELLOW}或者在Kibana中查看索引: ${INDEX_NAME}${NC}"
+echo -e "${YELLOW}Or inspect the index in Kibana: ${INDEX_NAME}${NC}"

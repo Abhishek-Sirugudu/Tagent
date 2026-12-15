@@ -13,11 +13,11 @@ NAMESPACE="tagent"
 IMAGE_NAME="ai-agent-station-study-app"
 IMAGE_TAG="1.1"
 
-# 读取本地配置文件
+# Load local configuration file
 if [ -f ".local-config" ]; then
   source .local-config
 else
-  echo ".local-config 文件不存在，请创建并填写 ALIYUN_USERNAME 和 ALIYUN_PASSWORD"
+  echo ".local-config file does not exist; please create it and fill in ALIYUN_USERNAME and ALIYUN_PASSWORD"
   exit 1
 fi
 
@@ -35,8 +35,8 @@ docker push ${ALIYUN_REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG}
 
 echo "Docker image pushed successfully! "
 
-echo "检出地址：docker pull ${ALIYUN_REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG}"
-echo "标签设置：docker tag ${ALIYUN_REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG} ${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG}"
+echo "Pull URL: docker pull ${ALIYUN_REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG}"
+echo "Retag command: docker tag ${ALIYUN_REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG} ${NAMESPACE}/${IMAGE_NAME}:${IMAGE_TAG}"
 
 # Logout from Aliyun Docker Registry
 echo "Logging out from Aliyun Docker Registry..."

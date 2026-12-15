@@ -1,5 +1,5 @@
-# Grafana Dashboard Provisioning（启动时自动加载 ./dashboards 下的 *.json）
-# Provider 名要唯一；options.path 必须是 Grafana 容器内绝对路径
+# Grafana Dashboard Provisioning (automatically loads *.json under ./dashboards on startup)
+# Provider name must be unique; options.path must be an absolute path inside the Grafana container
 apiVersion: 1
 
 providers:

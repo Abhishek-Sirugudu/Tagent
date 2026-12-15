@@ -19,7 +19,7 @@ ai-agent-station-study-app/src/main/resources/application-dev.yml
 docs/dev-ops/docker-compose-*.yml
 
 # Personal research assets outside the TAgent product source
-面试/**
+interview/**
 
 # Generated reports and large presentation assets
 docs/dev-ops/test/**

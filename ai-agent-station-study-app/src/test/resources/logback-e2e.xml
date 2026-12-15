@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <!--
-      2026-05-20：E2E 测试场景下必须显式声明 LOGSTASH appender，否则
-      @SpringBootTest(properties = {"logging.config=classpath:logback-e2e.xml"}) 会把主
-      logback-spring.xml 覆盖掉，导致所有日志（含 llm.wire / step.transition / mcp.tool.call）
-      只进 CONSOLE 和本地文件，不进 ES。
+      2026-05-20: In E2E test scenarios, the LOGSTASH appender must be explicitly declared; otherwise,
+      @SpringBootTest(properties = {"logging.config=classpath:logback-e2e.xml"}) will override the main
+      logback-spring.xml, causing all logs (including llm.wire / step.transition / mcp.tool.call)
+      to go only to CONSOLE and the local file, and not to ES.
 
-      索引名 ai-agent-station-log-YYYY.MM.DD 由 logstash pipeline 控制，appender 仅负责 TCP 推送。
+      The index name ai-agent-station-log-YYYY.MM.DD is controlled by the logstash pipeline; the appender is only responsible for TCP push.
     -->
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
@@ -25,8 +25,8 @@
         </encoder>
     </appender>
 
-    <!-- Logstash JSON 结构化日志直推：与主 logback-spring.xml LOGSTASH appender 字段对齐。
-         localhost:4560 是默认 logstash beats/tcp 端口，请确保跑 E2E 前 ELK stack 已起。 -->
+    <!-- Logstash JSON structured log direct push: field-aligned with the main logback-spring.xml LOGSTASH appender.
+         localhost:4560 is the default logstash beats/tcp port; please ensure the ELK stack is running before running E2E tests. -->
     <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
         <destination>localhost:4560</destination>
         <keepAliveDuration>1 minute</keepAliveDuration>
@@ -34,7 +34,7 @@
         <writeBufferSize>16384</writeBufferSize>
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <includeContext>false</includeContext>
-            <!-- 与 logback-spring.xml 的白名单保持一致；新加的观测字段也一并放行 -->
+            <!-- Keep consistent with the whitelist in logback-spring.xml; newly added observability fields are also allowed -->
             <includeMdcKeyName>requestId</includeMdcKeyName>
             <includeMdcKeyName>traceId</includeMdcKeyName>
             <includeMdcKeyName>spanId</includeMdcKeyName>
@@ -53,7 +53,7 @@
             <includeMdcKeyName>latencyMs</includeMdcKeyName>
             <includeMdcKeyName>toolName</includeMdcKeyName>
             <includeMdcKeyName>toolLatencyMs</includeMdcKeyName>
-            <!-- 2026-05-20 完整链路观测扩字段 -->
+            <!-- 2026-05-20 Extended fields for end-to-end trace observability -->
             <includeMdcKeyName>qid</includeMdcKeyName>
             <includeMdcKeyName>llmHop</includeMdcKeyName>
             <includeMdcKeyName>transitionFrom</includeMdcKeyName>
@@ -66,7 +66,7 @@
         </encoder>
     </appender>
 
-    <!-- 异步包装：与主配置一致，避免 TCP 阻塞业务线程；neverBlock=true，断网时静默丢日志而不阻塞 E2E -->
+    <!-- Async wrapper: consistent with main config to avoid TCP blocking business threads; neverBlock=true silently drops logs when disconnected instead of blocking E2E -->
     <appender name="ASYNC_LOGSTASH" class="ch.qos.logback.classic.AsyncAppender">
         <discardingThreshold>0</discardingThreshold>
         <queueSize>4096</queueSize>
@@ -75,7 +75,7 @@
         <appender-ref ref="LOGSTASH"/>
     </appender>
 
-    <!-- ES 7.17 未开安全认证时每个请求都会带 299 提示，压成 ERROR 降噪 -->
+    <!-- When ES 7.17 security authentication is disabled, every request includes a 299 warning header; suppress to ERROR to reduce noise -->
     <logger name="org.elasticsearch.client.RestClient" level="ERROR"/>
 
     <root level="INFO">

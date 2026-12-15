@@ -18,7 +18,7 @@ from typing import List, Optional
 from .settings import Settings
 
 SANDBOX_UID = 1000
-NAME_SAFE = re.compile(r"[^0-9A-Za-z一-鿿._ ()\-]")
+NAME_SAFE = re.compile(r"[^0-9A-Za-z\u4e00-\u9fff._ ()\-]")
 KEY = re.compile(r"^[a-z0-9-]{8,64}$")
 
 
@@ -95,7 +95,7 @@ def clip(text: str, limit: int) -> (str, bool):
     head = int(limit * 0.6)
     tail = limit - head
     omitted = len(text) - head - tail
-    return text[:head] + "\n…（中间省略 %d 个字符）…\n" % omitted + text[-tail:], True
+    return text[:head] + "\n…(%d characters omitted)…\n" % omitted + text[-tail:], True
 
 
 class Executor:
@@ -197,16 +197,16 @@ class Executor:
                     relative = os.path.relpath(path, source).replace(os.sep, "/")
                     info = os.lstat(path)
                     if not stat.S_ISREG(info.st_mode):
-                        skipped.append({"name": relative, "reason": "不是普通文件"})
+                        skipped.append({"name": relative, "reason": "not a regular file"})
                         continue
                     if len(files) >= self.settings.max_outputs:
-                        skipped.append({"name": relative, "reason": "输出文件超过 %d 个" % self.settings.max_outputs})
+                        skipped.append({"name": relative, "reason": "output file count exceeds %d" % self.settings.max_outputs})
                         continue
                     if info.st_size > max_file:
-                        skipped.append({"name": relative, "reason": "单个文件超过 %d MB" % self.settings.max_output_file_mb})
+                        skipped.append({"name": relative, "reason": "single file exceeds %d MB" % self.settings.max_output_file_mb})
                         continue
                     if total + info.st_size > max_total:
-                        skipped.append({"name": relative, "reason": "输出总量超过 %d MB" % self.settings.max_output_total_mb})
+                        skipped.append({"name": relative, "reason": "total output size exceeds %d MB" % self.settings.max_output_total_mb})
                         continue
                     digest = hashlib.sha256()
                     index = len(files)
@@ -233,9 +233,9 @@ class Executor:
     def disk_limit_reason(self, base: str) -> Optional[str]:
         limit = self.settings.workspace_limit_mb * 1024 * 1024
         if tree_size(base, stop_after=limit) > limit:
-            return "本次任务临时目录超过 %d MB，已停止执行并清理，可重新上传所需文件后重试" % self.settings.workspace_limit_mb
+            return "Task temporary directory exceeded %d MB; execution stopped and cleaned up. Re-upload required files and retry." % self.settings.workspace_limit_mb
         if shutil.disk_usage(base).free < self.settings.min_free_disk_mb * 1024 * 1024:
-            return "沙箱磁盘剩余空间不足，已停止执行并清理本次任务临时目录，请稍后重试"
+            return "Insufficient free disk space in sandbox; execution stopped and task temporary directory cleaned up. Please try again later."
         return None
 
     def run_container(self, base: str, run: str, execution_id: str, command: List[str], timeout: int) -> dict:
@@ -279,7 +279,7 @@ class Executor:
                 try:
                     reason = self.disk_limit_reason(base)
                 except OSError:
-                    reason = "无法检查沙箱磁盘空间，已停止执行并清理本次任务临时目录"
+                    reason = "Unable to check sandbox disk space; execution stopped and task temporary directory cleaned up"
                 if reason:
                     disk_failure.append(reason)
                     try:
@@ -330,8 +330,8 @@ class Executor:
                 disk_failure.append(reason)
         stdout, out_cut = clip(stdout, s.max_log_chars)
         stderr, err_cut = clip(stderr, s.max_log_chars)
-        out_cut = out_cut or "[输出过多，后面的内容已截断]" in stdout
-        err_cut = err_cut or "[输出过多，后面的内容已截断]" in stderr
+        out_cut = out_cut or "[Output too large, remaining content truncated]" in stdout
+        err_cut = err_cut or "[Output too large, remaining content truncated]" in stderr
         if disk_failure:
             status = "DISK_LIMIT"
         elif timed_out:
@@ -360,8 +360,8 @@ class Executor:
 
 def describe(status: str, settings: Settings, timeout: int) -> Optional[str]:
     return {
-        "TIMEOUT": "执行超过 %d 秒，已强制停止" % timeout,
-        "OOM": "内存超过 %d MB，已被终止" % settings.memory_mb,
-        "KILLED": "进程被系统终止（可能是内存或进程数超限）",
-        "ERROR": "代码运行出错，见 stderr",
+        "TIMEOUT": "Execution exceeded %d seconds and was forcibly stopped" % timeout,
+        "OOM": "Memory exceeded %d MB and the process was terminated" % settings.memory_mb,
+        "KILLED": "Process was terminated by the system (possibly due to memory or process limit)",
+        "ERROR": "Code execution failed; see stderr",
     }.get(status)

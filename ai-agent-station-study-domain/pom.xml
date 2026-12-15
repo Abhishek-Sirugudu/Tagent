@@ -45,20 +45,20 @@
             <artifactId>commons-codec</artifactId>
         </dependency>
 
-        <!-- jieba 中文分词：动态工具匹配的内存倒排索引 + BM25 用它做分词（替代字符 bigram） -->
+        <!-- jieba Chinese word segmentation: used for tokenization in the in-memory inverted index + BM25 for dynamic tool matching (replacing character bigrams) -->
         <dependency>
             <groupId>com.huaban</groupId>
             <artifactId>jieba-analysis</artifactId>
             <version>1.0.2</version>
         </dependency>
 
-        <!-- 扳手工程，通用设计模式框架 -->
+        <!-- Wrench engineering, general design pattern framework -->
         <dependency>
             <groupId>cn.bugstack.wrench</groupId>
             <artifactId>xfg-wrench-starter-design-framework</artifactId>
         </dependency>
 
-        <!-- spring ai 框架 begin -->
+        <!-- spring ai framework begin -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-openai</artifactId>
@@ -83,27 +83,27 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-client-webflux</artifactId>
         </dependency>
-        <!-- spring ai 框架 end -->
+        <!-- spring ai framework end -->
 
-        <!-- Elasticsearch low-level REST client：承担 BM25 关键词检索，和 PgVectorStore 语义向量互补（亮点 3 混合检索） -->
+        <!-- Elasticsearch low-level REST client: handles BM25 keyword search, complementing PgVectorStore semantic vectors (Highlight 3 hybrid search) -->
         <dependency>
             <groupId>org.elasticsearch.client</groupId>
             <artifactId>elasticsearch-rest-client</artifactId>
         </dependency>
 
-        <!-- Resilience4j：LlmCallGateway 需要编译期的 @Retry / @CircuitBreaker 注解（亮点 4 Part B） -->
+        <!-- Resilience4j: LlmCallGateway requires compile-time @Retry / @CircuitBreaker annotations (Highlight 4 Part B) -->
         <dependency>
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-spring-boot3</artifactId>
         </dependency>
 
-        <!-- Micrometer core：LlmMetrics 需要 MeterRegistry 接口做业务指标埋点（亮点 4 Part D） -->
+        <!-- Micrometer core: LlmMetrics requires MeterRegistry interface for business metric instrumentation (Highlight 4 Part D) -->
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-core</artifactId>
         </dependency>
 
-        <!-- 系统模块 -->
+        <!-- System modules -->
         <dependency>
             <groupId>cn.bugstack.ai</groupId>
             <artifactId>ai-agent-station-study-types</artifactId>

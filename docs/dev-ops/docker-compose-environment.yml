@@ -1,5 +1,5 @@
-# 命令执行 docker-compose -f docker-compose-environment-aliyun.yml up -d
-# docker 代理和使用文档；https://docs.docker.com/
+# Run command: docker-compose -f docker-compose-environment-aliyun.yml up -d
+# Docker proxy and usage documentation: https://docs.docker.com/
 version: '3.9'
 services:
   mysql:
@@ -107,7 +107,7 @@ services:
     networks:
       - my-network
 
-  # pg 管理工具
+  # PostgreSQL management tool
   pgadmin:
     image: registry.cn-hangzhou.aliyuncs.com/tagent/pgadmin4:9.1.0
     container_name: vector_db_admin
